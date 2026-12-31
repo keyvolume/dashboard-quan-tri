@@ -1056,36 +1056,181 @@
       border-color: rgba(22, 22, 24, 0.12);
     }
 
+    .lesson-btn.accent {
+      background: rgba(15, 118, 110, 0.10);
+      color: #0F766E;
+      border-color: rgba(15, 118, 110, 0.22);
+    }
+
+    .lesson-btn.accent:hover {
+      background: rgba(15, 118, 110, 0.16);
+      border-color: rgba(15, 118, 110, 0.34);
+    }
+
     .lesson-btn svg {
       width: 14px;
       height: 14px;
       flex-shrink: 0;
     }
 
-    .new-lesson-popover {
+    .new-lesson-popover,
+    .save-lesson-popover {
       position: absolute;
       top: 66px;
       left: 50%;
       transform: translateX(-50%) translateY(-6px);
-      width: 268px;
-      padding: 8px;
+      width: 292px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
       opacity: 0;
       pointer-events: none;
       z-index: 36;
       transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
-    .new-lesson-popover.open {
+    .save-lesson-popover {
+      z-index: 37;
+    }
+
+    .new-lesson-popover.open,
+    .save-lesson-popover.open {
       opacity: 1;
       pointer-events: auto;
       transform: translateX(-50%) translateY(0);
     }
 
+    .lesson-popover-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 2px 2px 0;
+    }
+
+    .lesson-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fffdf7;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      user-select: text;
+      -webkit-user-select: text;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .lesson-input:focus {
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.14);
+    }
+
+    .lesson-popover-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .lesson-save-primary {
+      appearance: none;
+      border: 1px solid #0F766E;
+      background: #0F766E;
+      color: #FAF5E8;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .lesson-save-primary:hover {
+      background: #0D5F59;
+    }
+
+    .saved-lessons-section {
+      border-top: 1px solid rgba(22, 22, 24, 0.12);
+      margin-top: 4px;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .saved-lessons-heading {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 0 6px;
+    }
+
+    .saved-lessons-list {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .saved-lesson-row {
+      appearance: none;
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .saved-lesson-row:hover {
+      background: rgba(22, 22, 24, 0.06);
+    }
+
+    .saved-lesson-row.active {
+      background: rgba(15, 118, 110, 0.10);
+      border-color: rgba(15, 118, 110, 0.24);
+      color: #0F766E;
+      font-weight: 600;
+    }
+
+    .saved-lesson-row-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .saved-lesson-row-meta {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
     body.ui-hidden .new-lesson-popover,
     body.ui-hidden .new-lesson-popover.open,
+    body.ui-hidden .save-lesson-popover,
+    body.ui-hidden .save-lesson-popover.open,
     body.ui-hidden .image-zoom-warning,
     body.ui-hidden .image-zoom-warning.visible,
     body.ui-hidden .kv-toast,
@@ -1277,6 +1422,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
           <span class="lesson-label">Bài mới</span>
         </button>
+        <button class="lesson-btn accent" id="btn-save-lesson" type="button" title="Lưu bài vào danh sách (Cmd/Ctrl + S)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span class="lesson-label">Lưu bài</span>
+        </button>
         <button class="lesson-btn" id="btn-save-template" type="button" title="Lưu bố cục hiện tại làm mẫu tái sử dụng">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           <span class="lesson-label">Lưu mẫu</span>
@@ -1400,9 +1549,10 @@
 
     <!-- New Lesson Popover -->
     <div class="hud-card new-lesson-popover" id="new-lesson-popover" role="menu" aria-label="Tạo bài mới">
+      <input type="text" class="lesson-input" id="new-lesson-title-input" placeholder="Tên bài mới (để trống sẽ tự đặt)" autocomplete="off" />
       <button class="menu-item-btn" id="menu-blank-lesson" type="button">
         <span class="menu-item-title">Bảng trống hoàn toàn</span>
-        <span class="menu-item-sub">Xóa sạch bảng, giữ nguyên cài đặt KeyVolume</span>
+        <span class="menu-item-sub">Tự lưu bài hiện tại rồi tạo bảng trống mới</span>
       </button>
       <button class="menu-item-btn" id="menu-from-template" type="button" disabled>
         <span class="menu-item-title">Tạo từ mẫu đã lưu</span>
@@ -1412,6 +1562,20 @@
         <span class="menu-item-title">Khôi phục bài mẫu BTCUSDT</span>
         <span class="menu-item-sub">Hiện lại 2 biểu đồ Vai–Đầu–Vai mặc định</span>
       </button>
+      <div class="saved-lessons-section" id="saved-lessons-section">
+        <div class="saved-lessons-heading">Bài đã lưu</div>
+        <div class="saved-lessons-list" id="saved-lessons-list"></div>
+      </div>
+    </div>
+
+    <!-- Save Lesson Popover -->
+    <div class="hud-card save-lesson-popover" id="save-lesson-popover" role="dialog" aria-label="Lưu bài phân tích">
+      <div class="lesson-popover-title">Lưu bài phân tích</div>
+      <input type="text" class="lesson-input" id="save-lesson-title-input" placeholder="Ví dụ: BTCUSDT 15m — Wyckoff Spring" autocomplete="off" />
+      <div class="lesson-popover-actions">
+        <button class="lesson-btn" id="btn-cancel-save-lesson" type="button">Hủy</button>
+        <button class="lesson-save-primary" id="btn-confirm-save-lesson" type="button">Lưu ngay</button>
+      </div>
     </div>
 
     <!-- Contextual Format Bar -->
@@ -2738,6 +2902,7 @@
         if (state.uiHidden) {
           if (state.settings.open) toggleSettings(false);
           if (typeof toggleNewLessonMenu === 'function') toggleNewLessonMenu(false);
+          if (typeof toggleSaveLessonPopover === 'function') toggleSaveLessonPopover(false);
           if (typeof closeColorPopover === 'function') closeColorPopover();
           if (typeof commitInlineEditor === 'function' && board.editingId) commitInlineEditor(true);
         }
@@ -3561,6 +3726,9 @@
       // ============================================================
       const STORAGE_KEY = 'keyvolume_flowchart_v1';
       const TEMPLATE_STORAGE_KEY = 'keyvolume_flowchart_template_v1';
+      const LESSONS_INDEX_KEY = 'kv_board_lessons_index_v1';
+      const LESSON_DATA_FALLBACK_PREFIX = 'kv_board_lesson_data_';
+      const currentLesson = { id: null, title: '', createdAt: null };
       const COLOR_PALETTE = ['#1A1A1A', '#FFFFFF', '#0F766E', '#813F3D', '#D99B38', '#64748B'];
       const FONT_CSS_MAP = {
         'Be Vietnam Pro': '"Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -3643,11 +3811,19 @@
         replaceImageInput: document.getElementById('replace-image-input'),
         replaceCsvInput: document.getElementById('replace-csv-input'),
         btnNewLesson: document.getElementById('btn-new-lesson'),
+        btnSaveLesson: document.getElementById('btn-save-lesson'),
+        saveLessonPopover: document.getElementById('save-lesson-popover'),
+        saveLessonTitleInput: document.getElementById('save-lesson-title-input'),
+        btnConfirmSaveLesson: document.getElementById('btn-confirm-save-lesson'),
+        btnCancelSaveLesson: document.getElementById('btn-cancel-save-lesson'),
         newLessonPopover: document.getElementById('new-lesson-popover'),
+        newLessonTitleInput: document.getElementById('new-lesson-title-input'),
         menuBlankLesson: document.getElementById('menu-blank-lesson'),
         menuFromTemplate: document.getElementById('menu-from-template'),
         menuTemplateSub: document.getElementById('menu-template-sub'),
         menuRestoreDemo: document.getElementById('menu-restore-demo'),
+        savedLessonsSection: document.getElementById('saved-lessons-section'),
+        savedLessonsList: document.getElementById('saved-lessons-list'),
         btnSaveTemplate: document.getElementById('btn-save-template'),
         kickerMode: document.getElementById('kicker-mode'),
         imageZoomWarning: document.getElementById('image-zoom-warning'),
@@ -3835,6 +4011,135 @@
         });
       }
 
+      async function idbDelete(key) {
+        const db = await openBoardDB();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).delete(key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (_) {
+            resolve(false);
+          }
+        });
+      }
+
+      function genLessonId() {
+        return `lsn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      function readLessonsIndex() {
+        try {
+          const raw = localStorage.getItem(LESSONS_INDEX_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .filter((it) => it && typeof it.id === 'string' && it.id.trim() && typeof it.title === 'string' && it.title.trim())
+            .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeLessonsIndex(list) {
+        try {
+          const sorted = [...list].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+          localStorage.setItem(LESSONS_INDEX_KEY, JSON.stringify(sorted));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function generateDefaultLessonTitle(base = 'Bài phân tích') {
+        const existing = new Set(readLessonsIndex().map((it) => it.title.trim().toLowerCase()));
+        let n = 1;
+        while (existing.has(`${base} #${n}`.toLowerCase())) n++;
+        return `${base} #${n}`;
+      }
+
+      function syncLessonUrl(id) {
+        try {
+          const url = new URL(window.location.href);
+          if (id) url.searchParams.set('lesson', id);
+          else url.searchParams.delete('lesson');
+          window.history.replaceState(null, '', url.toString());
+        } catch (_) {}
+      }
+
+      function renderSavedLessonsPopover() {
+        if (!fUI.savedLessonsList) return;
+        const list = readLessonsIndex();
+        fUI.savedLessonsList.innerHTML = '';
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'padding:6px 8px;font-size:11px;color:var(--ink-muted);';
+          empty.textContent = 'Chưa có bài nào được lưu';
+          fUI.savedLessonsList.appendChild(empty);
+          return;
+        }
+        list.forEach((entry) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'saved-lesson-row' + (entry.id === currentLesson.id ? ' active' : '');
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'saved-lesson-row-title';
+          titleSpan.textContent = entry.title;
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'saved-lesson-row-meta';
+          metaSpan.textContent = `${Number(entry.itemCount) || 0}`;
+          btn.appendChild(titleSpan);
+          btn.appendChild(metaSpan);
+          btn.title = entry.title;
+          btn.addEventListener('click', () => {
+            openSavedLessonById(entry.id);
+          });
+          fUI.savedLessonsList.appendChild(btn);
+        });
+      }
+
+      async function saveLessonRecord(id, payload) {
+        if (!id || !payload) return false;
+        const savedAt = payload.savedAt || new Date().toISOString();
+        const record = { ...payload, id, savedAt };
+        const ok = await idbSet(`lesson_${id}`, record);
+        if (!ok) {
+          try {
+            localStorage.setItem(`${LESSON_DATA_FALLBACK_PREFIX}${id}`, JSON.stringify(record));
+          } catch (_) {
+            return false;
+          }
+        }
+        const list = readLessonsIndex().filter((it) => it.id !== id);
+        list.unshift({
+          id,
+          title: record.title || generateDefaultLessonTitle(),
+          itemCount: Array.isArray(record.items) ? record.items.length : 0,
+          showDemoCharts: Boolean(record.showDemoCharts),
+          updatedAt: savedAt,
+        });
+        writeLessonsIndex(list);
+        renderSavedLessonsPopover();
+        return true;
+      }
+
+      async function loadLessonRecord(id) {
+        if (!id) return null;
+        const saved = await idbGet(`lesson_${id}`);
+        if (saved && Array.isArray(saved.items)) return saved;
+        try {
+          const raw = localStorage.getItem(`${LESSON_DATA_FALLBACK_PREFIX}${id}`);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed && Array.isArray(parsed.items) ? parsed : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
       async function getSavedTemplate() {
         const tpl = await idbGet(IDB_TEMPLATE_KEY);
         if (tpl && Array.isArray(tpl.items)) return tpl;
@@ -3863,6 +4168,9 @@
         return {
           app: 'KeyVolume Infinite Board',
           version: 1,
+          id: currentLesson.id,
+          title: currentLesson.title,
+          createdAt: currentLesson.createdAt,
           savedAt: new Date().toISOString(),
           showDemoCharts: state.showDemoCharts,
           camera: { x: state.camX, y: state.camY, zoom: state.zoom },
@@ -3884,6 +4192,9 @@
               localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
             } catch (_) {}
           }
+          if (currentLesson.id) {
+            await saveLessonRecord(currentLesson.id, payload);
+          }
         };
         if (immediate) runSave();
         else saveTimer = setTimeout(runSave, 220);
@@ -3892,6 +4203,80 @@
       window.addEventListener('pagehide', () => {
         if (saveTimer) saveToLocalStorage(true);
       });
+
+      function updateDocumentTitleForLesson() {
+        document.title = currentLesson.title
+          ? `${currentLesson.title} — KeyVolume`
+          : 'KeyVolume · BTCUSDT 15m — Inverse H&S + Retest SFP';
+      }
+
+      async function ensureCurrentLessonSavedBeforeSwitch() {
+        if (currentLesson.id) {
+          await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
+          return;
+        }
+        if (board.items.length > 0) {
+          currentLesson.id = genLessonId();
+          currentLesson.createdAt = new Date().toISOString();
+          currentLesson.title = generateDefaultLessonTitle('Bài phân tích');
+          await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
+        }
+      }
+
+      async function saveCurrentLessonNow(customTitle) {
+        commitInlineEditor(true);
+        if (!currentLesson.id) {
+          currentLesson.id = genLessonId();
+          currentLesson.createdAt = new Date().toISOString();
+        }
+        currentLesson.title = (customTitle || '').trim() || currentLesson.title || generateDefaultLessonTitle('Bài phân tích');
+        if (!state.showDemoCharts) {
+          state.customViewTitle = currentLesson.title;
+          state.customViewSubtitle = board.items.length
+            ? `${board.items.length} đối tượng · Tự động lưu`
+            : 'Kéo-thả ảnh, CSV TradingView hoặc dán ảnh (Cmd/Ctrl+V)';
+        }
+        updateDocumentTitleForLesson();
+        syncLessonUrl(currentLesson.id);
+        const payload = buildLessonPayload(board.items);
+        const savedOk = await saveLessonRecord(currentLesson.id, payload);
+        const autoOk = await idbSet(IDB_AUTOSAVE_KEY, payload);
+        if (!autoOk) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+        }
+        updateLessonHeader();
+        updateHUD();
+        if (savedOk) {
+          showToast(`Đã lưu bài "${currentLesson.title}" (đã hiện ở Sidebar Dashboard)`);
+        } else {
+          showToast('Không thể lưu bài (bộ nhớ trình duyệt bị chặn hoặc đầy)');
+        }
+      }
+
+      async function openSavedLessonById(id) {
+        const saved = await loadLessonRecord(id);
+        if (!saved) {
+          showToast('Không tìm thấy dữ liệu bài đã lưu này');
+          renderSavedLessonsPopover();
+          return;
+        }
+        commitInlineEditor(true);
+        toggleNewLessonMenu(false);
+        toggleSaveLessonPopover(false);
+        await ensureCurrentLessonSavedBeforeSwitch();
+        currentLesson.id = saved.id || id;
+        currentLesson.title = saved.title || generateDefaultLessonTitle('Bài phân tích');
+        currentLesson.createdAt = saved.createdAt || saved.savedAt || new Date().toISOString();
+        history.past = [];
+        history.future = [];
+        updateHistoryButtons();
+        syncLessonUrl(currentLesson.id);
+        applyLoadedLesson(saved);
+        updateDocumentTitleForLesson();
+        await idbSet(IDB_AUTOSAVE_KEY, buildLessonPayload(board.items));
+        renderSavedLessonsPopover();
+        showToast(`Đã mở bài "${currentLesson.title}"`);
+      }
 
       async function refreshTemplateMenuState() {
         const tpl = await getSavedTemplate();
@@ -3908,6 +4293,11 @@
       function applyLoadedLesson(saved) {
         board.items = saved.items;
         if (typeof saved.showDemoCharts === 'boolean') state.showDemoCharts = saved.showDemoCharts;
+        if (saved.id) {
+          currentLesson.id = saved.id;
+          currentLesson.title = saved.title || currentLesson.title || '';
+          currentLesson.createdAt = saved.createdAt || saved.savedAt || currentLesson.createdAt;
+        }
         if (saved.settings) {
           if (typeof saved.settings.camSpeed === 'number') {
             state.settings.camSpeed = saved.settings.camSpeed;
@@ -3925,22 +4315,49 @@
             state.zoom = clampZoom(saved.camera.zoom);
             syncTargetsToCurrent();
           }
-          state.customViewTitle = board.items.length ? 'Bài giảng tự do' : 'Bảng trống';
+          state.customViewTitle = currentLesson.title || (board.items.length ? 'Bài giảng tự do' : 'Bảng trống');
           state.customViewSubtitle = board.items.length
             ? `${board.items.length} đối tượng · Tự động lưu`
             : 'Kéo-thả ảnh, CSV TradingView hoặc dán ảnh (Cmd/Ctrl+V)';
+        } else {
+          state.customViewTitle = null;
+          state.customViewSubtitle = null;
+          if (saved.camera && typeof saved.camera.zoom === 'number') {
+            state.camX = saved.camera.x;
+            state.camY = saved.camera.y;
+            state.zoom = clampZoom(saved.camera.zoom);
+            syncTargetsToCurrent();
+          }
         }
+        updateDocumentTitleForLesson();
         updateLessonHeader();
         updateContextBar();
         updateHUD();
         refreshTemplateMenuState();
+        renderSavedLessonsPopover();
         requestRender();
       }
 
       async function loadFromLocalStorage() {
         try {
+          const requestedId = new URLSearchParams(window.location.search).get('lesson');
+          if (requestedId) {
+            const byId = await loadLessonRecord(requestedId);
+            if (byId && Array.isArray(byId.items)) {
+              currentLesson.id = byId.id || requestedId;
+              currentLesson.title = byId.title || generateDefaultLessonTitle('Bài phân tích');
+              currentLesson.createdAt = byId.createdAt || byId.savedAt || new Date().toISOString();
+              applyLoadedLesson(byId);
+              return;
+            }
+          }
           const saved = await idbGet(IDB_AUTOSAVE_KEY);
           if (saved && Array.isArray(saved.items)) {
+            if (saved.id) {
+              currentLesson.id = saved.id;
+              currentLesson.title = saved.title || generateDefaultLessonTitle('Bài phân tích');
+              currentLesson.createdAt = saved.createdAt || saved.savedAt || new Date().toISOString();
+            }
             applyLoadedLesson(saved);
             return;
           }
@@ -3956,6 +4373,7 @@
           }
         } catch (_) {}
         refreshTemplateMenuState();
+        renderSavedLessonsPopover();
       }
 
       function updateLessonHeader() {
@@ -3966,30 +4384,61 @@
 
       function toggleNewLessonMenu(forceOpen) {
         const next = typeof forceOpen === 'boolean' ? forceOpen : !fUI.newLessonPopover.classList.contains('open');
+        if (next) toggleSaveLessonPopover(false);
         fUI.newLessonPopover.classList.toggle('open', next);
-        if (next) refreshTemplateMenuState();
+        if (next) {
+          refreshTemplateMenuState();
+          renderSavedLessonsPopover();
+        }
       }
 
-      function startBlankLesson() {
+      function toggleSaveLessonPopover(forceOpen) {
+        if (!fUI.saveLessonPopover) return;
+        const next = typeof forceOpen === 'boolean' ? forceOpen : !fUI.saveLessonPopover.classList.contains('open');
+        if (next && fUI.newLessonPopover.classList.contains('open')) {
+          fUI.newLessonPopover.classList.remove('open');
+        }
+        fUI.saveLessonPopover.classList.toggle('open', next);
+        if (next && fUI.saveLessonTitleInput) {
+          fUI.saveLessonTitleInput.value = currentLesson.title || generateDefaultLessonTitle('Bài phân tích');
+          setTimeout(() => {
+            fUI.saveLessonTitleInput.focus();
+            fUI.saveLessonTitleInput.select();
+          }, 0);
+        }
+      }
+
+      async function startBlankLesson() {
+        const typedTitle = fUI.newLessonTitleInput ? fUI.newLessonTitleInput.value.trim() : '';
+        if (fUI.newLessonTitleInput) fUI.newLessonTitleInput.value = '';
         toggleNewLessonMenu(false);
         commitInlineEditor(true);
-        pushHistory();
+        await ensureCurrentLessonSavedBeforeSwitch();
+        currentLesson.id = genLessonId();
+        currentLesson.createdAt = new Date().toISOString();
+        currentLesson.title = typedTitle || generateDefaultLessonTitle('Bài phân tích');
         board.items = [];
         board.selectedId = null;
+        history.past = [];
+        history.future = [];
+        updateHistoryButtons();
         state.showDemoCharts = false;
         state.flight = null;
         state.camX = 0;
         state.camY = 0;
         state.zoom = 1.0;
         syncTargetsToCurrent();
-        state.customViewTitle = 'Bảng trống';
+        state.customViewTitle = currentLesson.title;
         state.customViewSubtitle = 'Kéo-thả ảnh, CSV TradingView hoặc dán ảnh (Cmd/Ctrl+V)';
+        syncLessonUrl(currentLesson.id);
+        updateDocumentTitleForLesson();
         updateLessonHeader();
+        await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
         saveToLocalStorage(true);
         updateContextBar();
         updateHUD();
         requestRender();
-        showToast('Đã tạo bảng trống (giữ nguyên cài đặt KeyVolume)');
+        showToast(`Đã tạo "${currentLesson.title}" (bài cũ đã được lưu ở Sidebar)`);
       }
 
       async function saveCurrentAsTemplate() {
@@ -4003,6 +4452,8 @@
       }
 
       async function createFromSavedTemplate() {
+        const typedTitle = fUI.newLessonTitleInput ? fUI.newLessonTitleInput.value.trim() : '';
+        if (fUI.newLessonTitleInput) fUI.newLessonTitleInput.value = '';
         toggleNewLessonMenu(false);
         const tpl = await getSavedTemplate();
         if (!tpl || !Array.isArray(tpl.items)) {
@@ -4010,28 +4461,48 @@
           return;
         }
         commitInlineEditor(true);
-        pushHistory();
+        await ensureCurrentLessonSavedBeforeSwitch();
+        currentLesson.id = genLessonId();
+        currentLesson.createdAt = new Date().toISOString();
+        currentLesson.title = typedTitle || generateDefaultLessonTitle('Bài từ mẫu');
         board.items = cloneItems(tpl.items);
         board.selectedId = null;
+        history.past = [];
+        history.future = [];
+        updateHistoryButtons();
         state.showDemoCharts = typeof tpl.showDemoCharts === 'boolean' ? tpl.showDemoCharts : false;
         if (tpl.camera && typeof tpl.camera.zoom === 'number') {
-          flyToTarget(tpl.camera.x, tpl.camera.y, tpl.camera.zoom, { noDip: true, title: 'Từ mẫu đã lưu', subtitle: 'Chỉnh sửa và lưu .json riêng cho bài giảng này' });
+          flyToTarget(tpl.camera.x, tpl.camera.y, tpl.camera.zoom, { noDip: true, title: currentLesson.title, subtitle: 'Chỉnh sửa tự do · Tự động lưu' });
         }
+        syncLessonUrl(currentLesson.id);
+        updateDocumentTitleForLesson();
         updateLessonHeader();
+        await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
         saveToLocalStorage(true);
         updateContextBar();
         updateHUD();
         requestRender();
-        showToast('Đã tạo bài giảng mới từ mẫu đã lưu');
+        showToast(`Đã tạo "${currentLesson.title}" từ mẫu đã lưu`);
       }
 
-      function restoreDemoLesson() {
+      async function restoreDemoLesson() {
+        const typedTitle = fUI.newLessonTitleInput ? fUI.newLessonTitleInput.value.trim() : '';
+        if (fUI.newLessonTitleInput) fUI.newLessonTitleInput.value = '';
         toggleNewLessonMenu(false);
         commitInlineEditor(true);
-        pushHistory();
+        await ensureCurrentLessonSavedBeforeSwitch();
+        currentLesson.id = genLessonId();
+        currentLesson.createdAt = new Date().toISOString();
+        currentLesson.title = typedTitle || generateDefaultLessonTitle('Mẫu BTCUSDT');
+        history.past = [];
+        history.future = [];
+        updateHistoryButtons();
         state.showDemoCharts = true;
+        syncLessonUrl(currentLesson.id);
+        updateDocumentTitleForLesson();
         updateLessonHeader();
         flyToStop(0, { noDip: true });
+        await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
         saveToLocalStorage(true);
         showToast('Đã hiện lại 2 biểu đồ mẫu BTCUSDT 15m');
       }
@@ -4517,6 +4988,16 @@
       // === Export / Import .json (embedded & sensibly compressed images, version: 1) ===
       async function exportBoardJSON() {
         try {
+          if (currentLesson.id || board.items.length > 0) {
+            if (!currentLesson.id) {
+              currentLesson.id = genLessonId();
+              currentLesson.createdAt = new Date().toISOString();
+              currentLesson.title = currentLesson.title || generateDefaultLessonTitle('Bài phân tích');
+              syncLessonUrl(currentLesson.id);
+              updateDocumentTitleForLesson();
+            }
+            await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
+          }
           const itemsForExport = cloneItems(board.items);
           let compressedCount = 0;
           for (const it of itemsForExport) {
@@ -4535,11 +5016,14 @@
             }
           }
           const payload = buildLessonPayload(itemsForExport);
+          const slug = currentLesson.title
+            ? currentLesson.title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+            : '';
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `keyvolume-bai-giang-${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = `${slug || 'keyvolume-bai-giang'}-${new Date().toISOString().slice(0, 10)}.json`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -4554,7 +5038,7 @@
       function importBoardJSON(file) {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const parsed = JSON.parse(String(reader.result || '{}'));
             const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : null);
@@ -4562,23 +5046,35 @@
               showToast('File JSON không đúng định dạng KeyVolume (version 1)');
               return;
             }
-            pushHistory();
+            await ensureCurrentLessonSavedBeforeSwitch();
+            currentLesson.id = genLessonId();
+            currentLesson.createdAt = new Date().toISOString();
+            currentLesson.title = (typeof parsed.title === 'string' && parsed.title.trim())
+              ? parsed.title.trim()
+              : (file.name.replace(/\.json$/i, '') || generateDefaultLessonTitle('Bài nhập'));
             board.items = incoming;
             board.selectedId = null;
+            history.past = [];
+            history.future = [];
+            updateHistoryButtons();
             if (typeof parsed.showDemoCharts === 'boolean') {
               state.showDemoCharts = parsed.showDemoCharts;
             }
+            syncLessonUrl(currentLesson.id);
+            updateDocumentTitleForLesson();
             updateLessonHeader();
+            await saveLessonRecord(currentLesson.id, buildLessonPayload(board.items));
             saveToLocalStorage(true);
             setActiveTool('select');
             if (parsed.camera && typeof parsed.camera.zoom === 'number') {
-              flyToTarget(parsed.camera.x, parsed.camera.y, parsed.camera.zoom, { noDip: true, title: file.name.replace(/\.json$/i, ''), subtitle: `${incoming.length} đối tượng đã tải` });
+              flyToTarget(parsed.camera.x, parsed.camera.y, parsed.camera.zoom, { noDip: true, title: currentLesson.title, subtitle: `${incoming.length} đối tượng đã tải` });
             } else if (!state.showDemoCharts) {
               stepBackView();
             }
             updateContextBar();
+            updateHUD();
             requestRender();
-            showToast(`Đã mở bài giảng (${incoming.length} đối tượng)`);
+            showToast(`Đã mở bài "${currentLesson.title}" (${incoming.length} đối tượng)`);
           } catch (_) {
             showToast('Không thể đọc file JSON. Vui lòng kiểm tra lại');
           }
@@ -6165,6 +6661,12 @@
 
         const mod = e.ctrlKey || e.metaKey;
 
+        // Save Lesson (Cmd/Ctrl + S)
+        if (mod && e.code === 'KeyS') {
+          e.preventDefault();
+          toggleSaveLessonPopover(true);
+          return;
+        }
         // Undo / Redo
         if (mod && e.code === 'KeyZ' && !e.shiftKey) {
           e.preventDefault();
@@ -7021,6 +7523,45 @@
         e.currentTarget.blur();
         toggleNewLessonMenu();
       });
+      if (fUI.btnSaveLesson) {
+        fUI.btnSaveLesson.addEventListener('click', (e) => {
+          e.currentTarget.blur();
+          toggleSaveLessonPopover();
+        });
+      }
+      if (fUI.btnConfirmSaveLesson) {
+        fUI.btnConfirmSaveLesson.addEventListener('click', async () => {
+          const title = fUI.saveLessonTitleInput ? fUI.saveLessonTitleInput.value : '';
+          toggleSaveLessonPopover(false);
+          await saveCurrentLessonNow(title);
+        });
+      }
+      if (fUI.btnCancelSaveLesson) {
+        fUI.btnCancelSaveLesson.addEventListener('click', () => {
+          toggleSaveLessonPopover(false);
+        });
+      }
+      if (fUI.saveLessonTitleInput) {
+        fUI.saveLessonTitleInput.addEventListener('keydown', async (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            const title = fUI.saveLessonTitleInput.value;
+            toggleSaveLessonPopover(false);
+            await saveCurrentLessonNow(title);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            toggleSaveLessonPopover(false);
+          }
+        });
+      }
+      if (fUI.newLessonTitleInput) {
+        fUI.newLessonTitleInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            toggleNewLessonMenu(false);
+          }
+        });
+      }
       fUI.menuBlankLesson.addEventListener('click', startBlankLesson);
       fUI.menuFromTemplate.addEventListener('click', createFromSavedTemplate);
       fUI.menuRestoreDemo.addEventListener('click', restoreDemoLesson);
@@ -7167,6 +7708,11 @@
           !fUI.newLessonPopover.contains(e.target) &&
           !fUI.btnNewLesson.contains(e.target)) {
           toggleNewLessonMenu(false);
+        }
+        if (fUI.saveLessonPopover && fUI.saveLessonPopover.classList.contains('open') &&
+          !fUI.saveLessonPopover.contains(e.target) &&
+          (!fUI.btnSaveLesson || !fUI.btnSaveLesson.contains(e.target))) {
+          toggleSaveLessonPopover(false);
         }
         if (fUI.colorPopover.classList.contains('open') &&
           !fUI.colorPopover.contains(e.target) &&

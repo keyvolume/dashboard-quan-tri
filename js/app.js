@@ -4,10 +4,11 @@
 import { APP_SHORT_NAME, ORG_NAME } from './config.js';
 import { createRouter } from './core/router.js';
 import { store } from './data/store.js?v=7';
+import { listBoardLessons, deleteBoardLesson, subscribeBoardLessons } from './data/boardLessons.js?v=9';
 import { validateBackupPayload } from './data/validators.js?v=7';
 import { MODULES } from './modules/registry.js?v=7';
 import { getTodayIso } from './ui/formatters.js?v=7';
-import { mountLayout } from './ui/layout.js?v=8';
+import { mountLayout } from './ui/layout.js?v=9';
 import { confirmDialog } from './ui/modal.js';
 import { showToast } from './ui/toast.js';
 
@@ -90,10 +91,27 @@ async function bootstrap() {
 
   const layout = mountLayout(rootEl, {
     modules: MODULES,
+    boardLessons: listBoardLessons(),
     onNavigate: (route) => router?.navigate(route),
     onExport: handleExportJson,
     onImportFile: handleImportJsonFile,
     onReset: handleResetSeed,
+    onDeleteBoardLesson: async (id, title) => {
+      const confirmed = await confirmDialog({
+        title: 'Xóa bài phân tích đã lưu',
+        message: `Bạn có chắc muốn xóa bài "${title}" khỏi danh sách đã lưu?`,
+        confirmText: 'Xóa bài',
+        danger: true,
+      });
+      if (!confirmed) return;
+      const updated = await deleteBoardLesson(id);
+      layout.renderBoardLessons(updated);
+      showToast(`Đã xóa bài "${title}".`, 'success');
+    },
+  });
+
+  subscribeBoardLessons((lessons) => {
+    layout.renderBoardLessons(lessons);
   });
 
   router = createRouter({

@@ -5,7 +5,7 @@ import { APP_SHORT_NAME, ORG_NAME } from '../config.js';
 import { escapeHtml } from './formatters.js';
 import { icon } from './icons.js?v=8';
 
-export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFile, onReset }) {
+export function mountLayout(rootEl, { modules, boardLessons = [], onNavigate, onExport, onImportFile, onReset, onDeleteBoardLesson }) {
   const navLinksHtml = modules
     .map(
       (mod) => `
@@ -58,6 +58,7 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
             <span class="truncate flex-1">Bảng phân tích nến</span>
             <span class="shrink-0 opacity-60">${icon('externalLink', 'w-3.5 h-3.5')}</span>
           </a>
+          <div class="ml-3.5 pl-2.5 mt-1 space-y-0.5 border-l" style="border-color: var(--kv-border);" data-board-lessons></div>
         </nav>
 
         <div class="p-3 border-t space-y-1.5" style="border-color: var(--kv-border); background-color: var(--kv-surface-subtle);">
@@ -106,6 +107,63 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
   const viewContainer = rootEl.querySelector('[data-view-container]');
   const mobileTitle = rootEl.querySelector('[data-mobile-title]');
   const importInput = rootEl.querySelector('[data-import-input]');
+  const boardLessonsEl = rootEl.querySelector('[data-board-lessons]');
+
+  function renderBoardLessons(lessons = []) {
+    if (!boardLessonsEl) return;
+    if (!Array.isArray(lessons) || lessons.length === 0) {
+      boardLessonsEl.innerHTML = `<div class="px-2 py-1 text-[11px]" style="color: var(--kv-text-muted);">Chưa có bài lưu</div>`;
+      return;
+    }
+
+    boardLessonsEl.innerHTML = lessons
+      .map(
+        (item) => `
+        <div class="flex items-center gap-1 group">
+          <a href="./tools/vector-candle/index.html?lesson=${encodeURIComponent(item.id)}"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-medium hover:bg-[#F3EDE0] transition-colors"
+             style="color: var(--kv-text);"
+             title="${escapeHtml(item.title)}"
+             data-external-tool>
+            ${icon('fileText', 'w-3.5 h-3.5 shrink-0 opacity-60')}
+            <span class="truncate flex-1">${escapeHtml(item.title)}</span>
+            <span class="shrink-0 text-[10px] tabular-nums" style="color: var(--kv-text-muted);">${Number(item.itemCount) || 0}</span>
+          </a>
+          <button type="button"
+                  class="shrink-0 p-1 rounded opacity-40 hover:opacity-100 transition-opacity"
+                  style="color: var(--kv-danger);"
+                  title="Xóa bài đã lưu"
+                  aria-label="Xóa bài ${escapeHtml(item.title)}"
+                  data-delete-board-lesson="${escapeHtml(item.id)}"
+                  data-lesson-title="${escapeHtml(item.title)}">
+            ${icon('trash', 'w-3.5 h-3.5')}
+          </button>
+        </div>`
+      )
+      .join('');
+
+    boardLessonsEl.querySelectorAll('[data-external-tool]').forEach((el) => {
+      el.addEventListener('click', () => {
+        closeDrawer();
+      });
+    });
+
+    boardLessonsEl.querySelectorAll('[data-delete-board-lesson]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = btn.getAttribute('data-delete-board-lesson');
+        const title = btn.getAttribute('data-lesson-title') || '';
+        if (id && typeof onDeleteBoardLesson === 'function') {
+          onDeleteBoardLesson(id, title);
+        }
+      });
+    });
+  }
+
+  renderBoardLessons(boardLessons);
 
   function openDrawer() {
     sidebar?.classList.add('is-open');
@@ -189,5 +247,6 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
     viewContainer,
     setActiveRoute,
     closeDrawer,
+    renderBoardLessons,
   };
 }
