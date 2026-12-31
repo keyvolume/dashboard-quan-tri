@@ -7,7 +7,7 @@ import { store } from './data/store.js?v=7';
 import { validateBackupPayload } from './data/validators.js?v=7';
 import { MODULES } from './modules/registry.js?v=7';
 import { getTodayIso } from './ui/formatters.js?v=7';
-import { mountLayout } from './ui/layout.js?v=7';
+import { mountLayout } from './ui/layout.js?v=8';
 import { confirmDialog } from './ui/modal.js';
 import { showToast } from './ui/toast.js';
 

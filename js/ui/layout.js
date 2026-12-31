@@ -3,7 +3,7 @@
  */
 import { APP_SHORT_NAME, ORG_NAME } from '../config.js';
 import { escapeHtml } from './formatters.js';
-import { icon } from './icons.js';
+import { icon } from './icons.js?v=8';
 
 export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFile, onReset }) {
   const navLinksHtml = modules
@@ -46,6 +46,18 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
             Phân hệ nội bộ
           </div>
           ${navLinksHtml}
+          <div class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">
+            Công cụ giảng dạy
+          </div>
+          <a href="./tools/vector-candle/index.html"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="kv-nav-item"
+             data-external-tool>
+            <span class="shrink-0">${icon('candlestick', 'w-4 h-4')}</span>
+            <span class="truncate flex-1">Bảng phân tích nến</span>
+            <span class="shrink-0 opacity-60">${icon('externalLink', 'w-3.5 h-3.5')}</span>
+          </a>
         </nav>
 
         <div class="p-3 border-t space-y-1.5" style="border-color: var(--kv-border); background-color: var(--kv-surface-subtle);">
@@ -123,6 +135,12 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
       const route = el.getAttribute('data-nav-route');
       closeDrawer();
       if (typeof onNavigate === 'function') onNavigate(route);
+    });
+  });
+
+  rootEl.querySelectorAll('[data-external-tool]').forEach((el) => {
+    el.addEventListener('click', () => {
+      closeDrawer();
     });
   });
 
