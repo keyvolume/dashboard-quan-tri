@@ -1,7 +1,11 @@
 {
   "name": "dashboard-quan-tri",
+  "main": "worker.js",
+  "workers_dev": true,
   "compatibility_date": "2025-10-01",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
   }
 }

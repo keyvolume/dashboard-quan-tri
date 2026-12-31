@@ -7,5 +7,6 @@ SPEC.md
 PLAN.md
 TASKS.md
 wrangler.jsonc
+worker.js
 .assetsignore
 .DS_Store
