@@ -285,20 +285,29 @@ export function validateBillRecord(raw, { requireId = true } = {}) {
     dueDay = fallbackDueDay;
   }
 
+  const status = normalizeString(raw.status || 'unpaid');
+  if (!BILL_STATUS_SET.has(status)) {
+    errors.push('Trạng thái hóa đơn phải là unpaid hoặc paid.');
+  }
+
   // Tương thích ngược: dữ liệu cũ có expectedAmount / actualAmount
   const legacyAmount =
     raw.actualAmount !== null && raw.actualAmount !== undefined && raw.actualAmount !== ''
       ? raw.actualAmount
       : raw.expectedAmount;
   const amountSource = raw.amount !== undefined ? raw.amount : legacyAmount;
-  const amount = parseNonNegativeInt(amountSource, 'Số tiền thực đóng', errors);
+  const isUtilitiesUnpaid = category === 'utilities' && status === 'unpaid';
+  const amount = parseNonNegativeInt(amountSource, 'Số tiền thực đóng', errors, {
+    allowNull: isUtilitiesUnpaid || status === 'unpaid',
+    defaultValue: 0,
+  });
+  if (status === 'paid' && (amount === null || amountSource === '' || amountSource === null || amountSource === undefined)) {
+    errors.push('Hóa đơn đã đóng cần có số tiền thực đóng.');
+  } else if (status === 'unpaid' && amount === null && category !== 'utilities') {
+    errors.push('Vui lòng nhập số tiền thực đóng (chỉ danh mục Điện / Nước mới được để trống).');
+  }
 
   const seriesId = normalizeString(raw.seriesId) || id;
-
-  const status = normalizeString(raw.status || 'unpaid');
-  if (!BILL_STATUS_SET.has(status)) {
-    errors.push('Trạng thái hóa đơn phải là unpaid hoặc paid.');
-  }
 
   let paidAt = raw.paidAt ?? null;
   if (status === 'unpaid') {

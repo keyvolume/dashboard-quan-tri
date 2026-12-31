@@ -80,8 +80,8 @@ export const dashboardModule = {
                       Hạn: ${escapeHtml(formatDateVN(bill.dueDate))} · ${escapeHtml(formatDueDeltaLabel(bill.dueDate, todayIso))}
                     </div>
                   </div>
-                  <div class="text-sm font-semibold tabular-nums shrink-0" style="color: var(--kv-text);">
-                    ${escapeHtml(formatVND(bill.amount))}
+                  <div class="text-sm font-semibold tabular-nums shrink-0" style="color: ${bill.amount === null ? 'var(--kv-text-muted)' : 'var(--kv-text)'};">
+                    ${bill.amount === null ? 'Chưa có số' : escapeHtml(formatVND(bill.amount))}
                   </div>
                 </div>
               `;

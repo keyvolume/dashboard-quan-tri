@@ -142,10 +142,13 @@ export const billsModule = {
           </div>
 
           <div>
-            <label class="kv-label" for="bill-amount">Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
+            <label class="kv-label" for="bill-amount" data-amount-label>Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
             <input id="bill-amount" name="amount" type="number" min="0" step="1000" class="kv-input tabular-nums font-semibold"
                    placeholder="VD: 7000000"
-                   value="${data.amount === '' || data.amount === undefined || data.amount === null ? '' : Number(data.amount)}" required />
+                   value="${data.amount === '' || data.amount === undefined || data.amount === null ? '' : Number(data.amount)}" />
+            <div class="hidden text-[11px] mt-1" style="color: var(--kv-text-muted);" data-amount-hint>
+              Với Điện / Nước, bạn có thể để trống — khi bấm <strong>Đã đóng</strong> hệ thống sẽ hỏi số tiền thực đóng của tháng đó.
+            </div>
           </div>
 
           <div>
@@ -178,6 +181,10 @@ export const billsModule = {
           const startLabel = backdrop.querySelector('[data-start-label]');
           const endWrap = backdrop.querySelector('[data-end-wrap]');
           const dueDayWrap = backdrop.querySelector('[data-dueday-wrap]');
+          const catInput = form.querySelector('#bill-category');
+          const amountLabel = backdrop.querySelector('[data-amount-label]');
+          const amountInput = form.querySelector('#bill-amount');
+          const amountHint = backdrop.querySelector('[data-amount-hint]');
           const startInput = form.querySelector('#bill-start');
           const endInput = form.querySelector('#bill-end');
           const dueDayInput = form.querySelector('#bill-dueday');
@@ -185,6 +192,25 @@ export const billsModule = {
 
           const isHistoricalPaid = isEdit && existing.status === 'paid';
           let dueDayTouched = isEdit;
+
+          const updateAmountField = () => {
+            const isUtilities = catInput.value === 'utilities';
+            const isOptional = isUtilities && !isHistoricalPaid;
+            if (amountLabel) {
+              amountLabel.innerHTML = isOptional
+                ? `Số tiền thực đóng (₫) <span style="color:var(--kv-text-muted);font-weight:400;">(tùy chọn)</span>`
+                : `Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span>`;
+            }
+            if (amountInput) {
+              amountInput.placeholder = isOptional
+                ? 'Để trống — sẽ nhập khi có hóa đơn / lúc bấm Đã đóng'
+                : 'VD: 7000000';
+              amountInput.required = !isOptional;
+            }
+            if (amountHint) {
+              amountHint.classList.toggle('hidden', !isOptional);
+            }
+          };
 
           const updateAutoCyclePreview = () => {
             const recurrence = recInput.value;
@@ -259,13 +285,17 @@ export const billsModule = {
           });
           endInput?.addEventListener('change', updateAutoCyclePreview);
           recInput?.addEventListener('change', updateAutoCyclePreview);
+          catInput?.addEventListener('change', updateAmountField);
           updateAutoCyclePreview();
+          updateAmountField();
 
           form?.addEventListener('submit', async (event) => {
             event.preventDefault();
             const fd = new FormData(form);
+            const category = String(fd.get('category') || 'other');
             const rawAmount = String(fd.get('amount') || '').trim();
-            if (rawAmount === '') {
+            const allowEmptyAmount = category === 'utilities' && !isHistoricalPaid;
+            if (rawAmount === '' && !allowEmptyAmount) {
               if (errBox) {
                 errBox.textContent = 'Vui lòng nhập số tiền thực đóng.';
                 errBox.classList.remove('hidden');
@@ -293,14 +323,14 @@ export const billsModule = {
 
             const payload = {
               name: String(fd.get('name') || '').trim(),
-              category: String(fd.get('category') || 'other'),
+              category,
               recurrence,
               startDate,
               endDate,
               dueDay,
               dueDate,
               billingMonth: dueDate.slice(0, 7),
-              amount: Number(rawAmount),
+              amount: rawAmount === '' ? null : Number(rawAmount),
               provider: String(fd.get('provider') || '').trim(),
               notes: String(fd.get('notes') || '').trim(),
             };
@@ -403,8 +433,8 @@ export const billsModule = {
                   ${isPaid ? 'Đã thanh toán' : escapeHtml(deltaLabel)}
                 </div>
               </td>
-              <td class="text-right tabular-nums font-semibold" style="color: var(--kv-text);">
-                ${escapeHtml(formatVND(bill.amount))}
+              <td class="text-right tabular-nums font-semibold" style="color: ${bill.amount === null ? 'var(--kv-text-muted)' : 'var(--kv-text)'};">
+                ${bill.amount === null ? '<span style="font-weight:400;">Chưa có số</span>' : escapeHtml(formatVND(bill.amount))}
               </td>
               <td class="text-center">
                 <button type="button"
@@ -546,29 +576,88 @@ export const billsModule = {
         syncFilterControls();
         renderData();
       } else if (action === 'toggle-status' && id) {
-        try {
-          const result = await store.toggleBillStatus(id);
-          if (result.status === 'paid') {
-            if (result._nextBillCreated) {
-              showToast(
-                `Đã đóng ${formatMonthVN(result.billingMonth)} — Đã tạo lịch nhắc kỳ tiếp theo: ${formatDateVN(result._nextBillCreated.dueDate)}.`,
-                'success',
-                4500
-              );
-            } else if (result._contractCompleted) {
-              showToast(
-                `Đã đóng kỳ cuối cùng — Hợp đồng đã hoàn tất đến ${formatDateVN(result.endDate)}.`,
-                'success',
-                4500
-              );
+        const existing = store.getState().bills.find((b) => b.id === id);
+        if (!existing) return;
+
+        const finishToggle = async (options = {}) => {
+          try {
+            const result = await store.toggleBillStatus(id, options);
+            if (result.status === 'paid') {
+              if (result._nextBillCreated) {
+                showToast(
+                  `Đã đóng ${formatMonthVN(result.billingMonth)} (${formatVND(result.amount)}) — Đã tạo lịch nhắc kỳ tiếp theo: ${formatDateVN(result._nextBillCreated.dueDate)}.`,
+                  'success',
+                  4800
+                );
+              } else if (result._contractCompleted) {
+                showToast(
+                  `Đã đóng kỳ cuối cùng — Hợp đồng đã hoàn tất đến ${formatDateVN(result.endDate)}.`,
+                  'success',
+                  4500
+                );
+              } else {
+                showToast(`Đã đánh dấu Đã đóng "${result.name}".`, 'success');
+              }
             } else {
-              showToast(`Đã đánh dấu Đã đóng "${result.name}".`, 'success');
+              showToast(`Đã chuyển "${result.name}" về Chưa đóng.`, 'success');
             }
-          } else {
-            showToast(`Đã chuyển "${result.name}" về Chưa đóng.`, 'success');
+          } catch (err) {
+            showToast(err.message, 'error');
           }
-        } catch (err) {
-          showToast(err.message, 'error');
+        };
+
+        if (
+          existing.status === 'unpaid' &&
+          (existing.amount === null || existing.category === 'utilities')
+        ) {
+          openModal({
+            title: `Xác nhận đã đóng — ${existing.name}`,
+            size: 'sm',
+            bodyHtml: `
+              <form id="bill-paid-form" class="space-y-3" novalidate>
+                <p class="text-xs m-0" style="color: var(--kv-text-muted);">
+                  Nhập số tiền thực đóng của <strong>${escapeHtml(formatMonthVN(existing.billingMonth))}</strong> (hạn ${escapeHtml(formatDateVN(existing.dueDate))}):
+                </p>
+                <div class="hidden rounded-lg px-3 py-2 text-xs font-medium"
+                     style="background:var(--kv-danger-bg);color:var(--kv-danger);border:1px solid var(--kv-danger-border);"
+                     data-paid-error></div>
+                <div>
+                  <label class="kv-label" for="paid-amount-input">Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
+                  <input id="paid-amount-input" name="paidAmount" type="number" min="0" step="1000"
+                         class="kv-input tabular-nums font-semibold"
+                         placeholder="VD: 380000"
+                         value="${existing.amount === null ? '' : Number(existing.amount)}" required />
+                </div>
+                ${existing.category === 'utilities' && existing.recurrence !== 'one_time'
+                  ? `<div class="text-[11px]" style="color: var(--kv-text-muted);">Kỳ tiếp theo sẽ tự động tạo ở trạng thái <strong>Chưa có số</strong> để bạn nhập khi có hóa đơn tháng sau.</div>`
+                  : ''}
+              </form>
+            `,
+            footerHtml: `
+              <button type="button" class="kv-btn kv-btn-secondary" data-modal-close>Hủy</button>
+              <button type="submit" form="bill-paid-form" class="kv-btn kv-btn-primary">Xác nhận đã đóng</button>
+            `,
+            onMount(backdrop) {
+              const pForm = backdrop.querySelector('#bill-paid-form');
+              const pErr = backdrop.querySelector('[data-paid-error]');
+              pForm?.addEventListener('submit', async (ev) => {
+                ev.preventDefault();
+                const rawVal = String(new FormData(pForm).get('paidAmount') || '').trim();
+                const num = Number(rawVal);
+                if (rawVal === '' || !Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+                  if (pErr) {
+                    pErr.textContent = 'Vui lòng nhập số tiền thực đóng hợp lệ (số nguyên không âm).';
+                    pErr.classList.remove('hidden');
+                  }
+                  return;
+                }
+                closeModal();
+                await finishToggle({ paidAmount: num });
+              });
+            },
+          });
+        } else {
+          await finishToggle();
         }
       } else if (action === 'edit-item' && id) {
         const existing = store.getState().bills.find((b) => b.id === id);

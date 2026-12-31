@@ -12,14 +12,14 @@ import {
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
 import { createGoogleSheetsAdapter } from './adapters/googleSheetsAdapter.js';
 import { assertStorageAdapter } from './adapters/storageAdapter.js';
-import { createSeedPayload } from './seed.js?v=3';
+import { createSeedPayload } from './seed.js?v=4';
 import {
   computeNetSalary,
   validateBackupPayload,
   validateBillRecord,
   validatePayrollRecord,
   validateScheduleItem,
-} from './validators.js?v=3';
+} from './validators.js?v=4';
 import {
   diffDays,
   getBillDueState,
@@ -666,15 +666,20 @@ export function createStore(customAdapter) {
     return true;
   }
 
-  async function toggleBillStatus(id) {
+  async function toggleBillStatus(id, options = {}) {
     const idx = state.bills.findIndex((item) => item.id === id);
     if (idx === -1) throw new Error('Không tìm thấy hóa đơn.');
     const existing = state.bills[idx];
     const nowIso = new Date().toISOString();
     const nextStatus = existing.status === 'paid' ? 'unpaid' : 'paid';
+    const nextAmount =
+      nextStatus === 'paid' && options.paidAmount !== undefined
+        ? options.paidAmount
+        : existing.amount;
 
     const updatedCandidate = {
       ...existing,
+      amount: nextAmount,
       status: nextStatus,
       paidAt: nextStatus === 'paid' ? nowIso : null,
       updatedAt: nowIso,
@@ -714,7 +719,7 @@ export function createStore(customAdapter) {
               dueDay: updatedBill.dueDay,
               dueDate: nextDueDate,
               recurrence: updatedBill.recurrence,
-              amount: updatedBill.amount,
+              amount: updatedBill.category === 'utilities' ? null : updatedBill.amount,
               status: 'unpaid',
               paidAt: null,
               provider: updatedBill.provider,
