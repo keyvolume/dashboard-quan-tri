@@ -65,7 +65,9 @@ export const billsModule = {
 
   mount(container, { store, params = {} }) {
     const state = {
-      status: ['all', 'attention', 'unpaid', 'paid'].includes(params.status) ? params.status : 'all',
+      status: ['all', 'attention', 'overdue', 'due_soon', 'upcoming', 'unpaid', 'paid'].includes(params.status)
+        ? params.status
+        : 'all',
       category: ['all', ...Object.keys(BILL_CATEGORIES)].includes(params.category) ? params.category : 'all',
       query: '',
     };
@@ -406,20 +408,54 @@ export const billsModule = {
           const deltaLabel = formatDueDeltaLabel(bill.dueDate, todayIso);
           const scheduleSubtitle = formatBillScheduleSubtitle(bill);
 
-          let dueBadge = '';
-          if (dueState === 'overdue') {
-            dueBadge = `<span class="kv-badge kv-badge-danger">Quá hạn</span>`;
+          let statusControlHtml = '';
+          if (isPaid) {
+            statusControlHtml = `
+              <button type="button"
+                      class="kv-badge kv-status-toggle kv-badge-success"
+                      data-action="toggle-status"
+                      data-id="${escapeHtml(bill.id)}"
+                      title="Bấm để hoàn tác về Chưa đóng">
+                ${icon('check', 'w-3 h-3')} Đã đóng
+              </button>
+            `;
+          } else if (dueState === 'overdue') {
+            statusControlHtml = `
+              <button type="button"
+                      class="kv-badge kv-status-toggle kv-badge-danger"
+                      data-action="toggle-status"
+                      data-id="${escapeHtml(bill.id)}"
+                      title="Đã quá hạn — bấm để đánh dấu Đã đóng">
+                Quá hạn
+              </button>
+            `;
           } else if (dueState === 'due_soon') {
-            dueBadge = `<span class="kv-badge kv-badge-warning">Sắp đến hạn</span>`;
+            statusControlHtml = `
+              <button type="button"
+                      class="kv-badge kv-status-toggle kv-badge-warning"
+                      data-action="toggle-status"
+                      data-id="${escapeHtml(bill.id)}"
+                      title="Sắp đến hạn — bấm để đánh dấu Đã đóng">
+                Sắp đến hạn
+              </button>
+            `;
+          } else {
+            statusControlHtml = `
+              <button type="button"
+                      class="kv-badge kv-badge-neutral"
+                      disabled
+                      aria-disabled="true"
+                      style="cursor:not-allowed;opacity:0.78;"
+                      title="Chưa tới hạn đóng (${escapeHtml(deltaLabel)}). Chỉ đóng được khi Sắp đến hạn (≤ ${DUE_SOON_DAYS} ngày) hoặc Quá hạn.">
+                Chưa tới hạn
+              </button>
+            `;
           }
 
           return `
             <tr>
               <td>
-                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
-                  <span class="font-semibold" style="color: var(--kv-text);">${escapeHtml(bill.name)}</span>
-                  ${dueBadge}
-                </div>
+                <div class="font-semibold mb-0.5" style="color: var(--kv-text);">${escapeHtml(bill.name)}</div>
                 <div class="text-xs tabular-nums" style="color: var(--kv-text-muted);">
                   ${escapeHtml(scheduleSubtitle)}${bill.provider ? ` · ${escapeHtml(bill.provider)}` : ''}
                 </div>
@@ -436,15 +472,7 @@ export const billsModule = {
               <td class="text-right tabular-nums font-semibold" style="color: ${bill.amount === null ? 'var(--kv-text-muted)' : 'var(--kv-text)'};">
                 ${bill.amount === null ? '<span style="font-weight:400;">Chưa có số</span>' : escapeHtml(formatVND(bill.amount))}
               </td>
-              <td class="text-center">
-                <button type="button"
-                        class="kv-badge kv-status-toggle ${isPaid ? 'kv-badge-success' : dueState === 'overdue' ? 'kv-badge-danger' : 'kv-badge-warning'}"
-                        data-action="toggle-status"
-                        data-id="${escapeHtml(bill.id)}"
-                        title="Bấm để đổi trạng thái đóng tiền">
-                  ${isPaid ? `${icon('check', 'w-3 h-3')} Đã đóng` : 'Chưa đóng'}
-                </button>
-              </td>
+              <td class="text-center">${statusControlHtml}</td>
               <td class="text-right">
                 <div class="inline-flex items-center gap-0.5">
                   <button type="button" class="kv-btn-icon" data-action="edit-item" data-id="${escapeHtml(bill.id)}" title="Sửa" aria-label="Sửa hóa đơn">
@@ -478,7 +506,7 @@ export const billsModule = {
             </table>
           </div>
           <div class="px-4 py-2.5 text-xs border-t" style="border-color: var(--kv-border); background: var(--kv-surface-subtle); color: var(--kv-text-muted);">
-            Mẹo: Khi bấm chuyển sang <strong>Đã đóng</strong> với khoản lặp lại, hệ thống tự động tạo lịch nhắc cho <strong>kỳ tiếp theo</strong> cho đến ngày kết thúc hợp đồng.
+            Chỉ có thể đánh dấu <strong>Đã đóng</strong> khi hóa đơn ở trạng thái <strong>Sắp đến hạn</strong> (≤ ${DUE_SOON_DAYS} ngày) hoặc <strong>Quá hạn</strong>. Khoản <strong>Chưa tới hạn</strong> được khóa tự động.
           </div>
         </div>
       `;
@@ -514,8 +542,10 @@ export const billsModule = {
         <div class="kv-card p-4 space-y-3">
           <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo trạng thái">
             <button type="button" class="kv-chip" data-filter-status="all">Tất cả</button>
-            <button type="button" class="kv-chip" data-filter-status="attention">Cần chú ý (Quá hạn / Sắp hạn)</button>
-            <button type="button" class="kv-chip" data-filter-status="unpaid">Chưa đóng</button>
+            <button type="button" class="kv-chip" data-filter-status="attention">Cần chú ý</button>
+            <button type="button" class="kv-chip" data-filter-status="overdue">Quá hạn</button>
+            <button type="button" class="kv-chip" data-filter-status="due_soon">Sắp đến hạn</button>
+            <button type="button" class="kv-chip" data-filter-status="upcoming">Chưa tới hạn</button>
             <button type="button" class="kv-chip" data-filter-status="paid">Đã đóng</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">

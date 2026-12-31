@@ -12,14 +12,14 @@ import {
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
 import { createGoogleSheetsAdapter } from './adapters/googleSheetsAdapter.js';
 import { assertStorageAdapter } from './adapters/storageAdapter.js';
-import { createSeedPayload } from './seed.js?v=4';
+import { createSeedPayload } from './seed.js?v=5';
 import {
   computeNetSalary,
   validateBackupPayload,
   validateBillRecord,
   validatePayrollRecord,
   validateScheduleItem,
-} from './validators.js?v=4';
+} from './validators.js?v=5';
 import {
   diffDays,
   getBillDueState,
@@ -526,6 +526,9 @@ export function createStore(customAdapter) {
         if (status === 'attention') {
           const ds = getBillDueState(item, todayIso, dueSoonDays);
           if (ds !== 'overdue' && ds !== 'due_soon') return false;
+        } else if (status === 'overdue' || status === 'due_soon' || status === 'upcoming') {
+          const ds = getBillDueState(item, todayIso, dueSoonDays);
+          if (ds !== status) return false;
         } else if (item.status !== status) {
           return false;
         }
@@ -671,7 +674,16 @@ export function createStore(customAdapter) {
     if (idx === -1) throw new Error('Không tìm thấy hóa đơn.');
     const existing = state.bills[idx];
     const nowIso = new Date().toISOString();
+    const todayIso = options.todayIso || getTodayIso();
     const nextStatus = existing.status === 'paid' ? 'unpaid' : 'paid';
+
+    if (nextStatus === 'paid') {
+      const dueState = getBillDueState(existing, todayIso, DUE_SOON_DAYS);
+      if (dueState === 'upcoming') {
+        throw new Error(`Hóa đơn chưa tới hạn (còn hơn ${DUE_SOON_DAYS} ngày) nên chưa thể đánh dấu Đã đóng.`);
+      }
+    }
+
     const nextAmount =
       nextStatus === 'paid' && options.paidAmount !== undefined
         ? options.paidAmount
