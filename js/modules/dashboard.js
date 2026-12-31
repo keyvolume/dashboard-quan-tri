@@ -81,7 +81,7 @@ export const dashboardModule = {
                     </div>
                   </div>
                   <div class="text-sm font-semibold tabular-nums shrink-0" style="color: var(--kv-text);">
-                    ${escapeHtml(formatVND(bill.expectedAmount))}
+                    ${escapeHtml(formatVND(bill.amount))}
                   </div>
                 </div>
               `;

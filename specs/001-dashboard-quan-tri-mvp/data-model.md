@@ -82,13 +82,16 @@ Tài liệu này là nguồn chuẩn duy nhất (canonical source) cho toàn b�
 | Field | Type | Required | Constraints / Rules |
 |---|---|---|---|
 | `RecurringBill.id` | `string` | Có | Định danh duy nhất, không rỗng (mẫu: `bill-<timestamp>-<rand>` hoặc `bill-001`). |
+| `RecurringBill.seriesId` | `string` | Có | Mã nhóm hợp đồng / khoản chi định kỳ (mặc định bằng `id` khi tạo mới) để liên kết các kỳ và chống sinh trùng. |
 | `RecurringBill.name` | `string` | Có | Sau khi `trim()`, độ dài `1..160` ký tự (ví dụ `"BHXH Cơ sở Hưng Phú"`). |
 | `RecurringBill.category` | `enum` | Có | Chỉ nhận: `"utilities"` (*Điện/Nước*) \| `"internet"` (*Internet*) \| `"rent"` (*Thuê văn phòng*) \| `"insurance"` (*BHXH*) \| `"tax"` (*Thuế*) \| `"other"` (*Khác*). |
-| `RecurringBill.billingMonth` | `string` | Có | Định dạng `"YYYY-MM"`. |
-| `RecurringBill.dueDate` | `string` | Có | Định dạng ngày hợp lệ ISO `"YYYY-MM-DD"`. |
+| `RecurringBill.billingMonth` | `string` | Có | Định dạng `"YYYY-MM"` (tự suy ra từ `dueDate.slice(0, 7)`). |
+| `RecurringBill.startDate` | `string` | Có | Ngày bắt đầu hợp đồng / kỳ đầu tiên, ISO `"YYYY-MM-DD"`. |
+| `RecurringBill.endDate` | `string \| null` | Có | Ngày kết thúc hợp đồng (`>= startDate`), hoặc `null` nếu không có hạn kết thúc (điện, nước, BHXH). |
+| `RecurringBill.dueDay` | `number` | Có | Ngày nhắc đóng mỗi kỳ, số nguyên `1..31` (tự kẹp theo số ngày cuối tháng). |
+| `RecurringBill.dueDate` | `string` | Có | Hạn đóng của riêng kỳ hiện tại, ISO `"YYYY-MM-DD"`. |
 | `RecurringBill.recurrence` | `enum` | Có | Chỉ nhận: `"monthly"` (*Hàng tháng*) \| `"quarterly"` (*Hàng quý*) \| `"yearly"` (*Hàng năm*) \| `"one_time"` (*Một lần*). |
-| `RecurringBill.expectedAmount` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND). |
-| `RecurringBill.actualAmount` | `number \| null` | Có | `null` khi chưa có số thực tế, hoặc số nguyên hữu hạn `>= 0` (VND). |
+| `RecurringBill.amount` | `number` | Có | Số tiền thực đóng, số nguyên hữu hạn `>= 0` (VND). *(Tương thích ngược đọc `actualAmount ?? expectedAmount` từ dữ liệu cũ).* |
 | `RecurringBill.status` | `enum` | Có | Chỉ nhận: `"unpaid"` (*Chưa đóng*) \| `"paid"` (*Đã đóng*). |
 | `RecurringBill.paidAt` | `string \| null` | Có | `null` khi `unpaid`; ISO-8601 datetime khi `paid`. |
 | `RecurringBill.provider` | `string` | Không | Độ dài tối đa `120` ký tự (ví dụ `"BHXH Quận 8"`). |
@@ -102,9 +105,9 @@ Tài liệu này là nguồn chuẩn duy nhất (canonical source) cho toàn b�
 - Nếu `status === "unpaid"` và `0 <= diffDays(dueDate, todayIso) <= dueSoonDays`: `"due_soon"` (*Sắp đến hạn* — hổ phách).
 - Còn lại (`diffDays > dueSoonDays`): `"upcoming"` (*Bình thường*).
 
-### State Transition (`RecurringBill.status`)
-- `unpaid` -> `paid`: set `paidAt = new Date().toISOString()`, nếu `actualAmount === null` thì tự gán `actualAmount = expectedAmount`, `updatedAt = now`.
-- `paid` -> `unpaid`: set `paidAt = null`, giữ nguyên `actualAmount` đã nhập (hoặc cho phép người dùng sửa lại trong form), `updatedAt = now`.
+### State Transition & Auto-Recurrence (`RecurringBill.status`)
+- `unpaid` -> `paid`: set `paidAt = new Date().toISOString()`, `updatedAt = now`. Nếu `recurrence !== "one_time"`, tính `nextDueDate = computeNextDueDate(dueDate, recurrence, dueDay)`; nếu `!endDate || nextDueDate <= endDate` và chưa có bản ghi trùng `(seriesId, nextDueDate)` thì tự tạo ngay kỳ tiếp theo ở trạng thái `unpaid`.
+- `paid` -> `unpaid`: set `paidAt = null`, `updatedAt = now`.
 
 ---
 

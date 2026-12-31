@@ -1,19 +1,57 @@
 /**
- * Phân hệ 4: Hóa đơn & Chi phí định kỳ (điện, nước, internet, thuê VP, BHXH Cơ sở Hưng Phú, thuế...)
+ * Phân hệ 4: Hóa đơn & Chi phí định kỳ
+ * - Chỉ 1 ô Số tiền thực đóng (₫)
+ * - Hỗ trợ thời hạn hợp đồng (startDate / endDate) và ngày nhắc đóng mỗi kỳ (dueDay)
+ * - Bấm "Đã đóng" sẽ tự động sinh lịch nhắc kỳ tiếp theo cho tới khi hết hạn hợp đồng
  */
 import { BILL_CATEGORIES, BILL_RECURRENCES, DUE_SOON_DAYS } from '../config.js';
 import {
   escapeHtml,
   formatDateVN,
   formatDueDeltaLabel,
+  formatMonthVN,
   formatVND,
   getBillDueState,
-  getCurrentMonth,
   getTodayIso,
+  pad2,
 } from '../ui/formatters.js';
 import { icon } from '../ui/icons.js';
 import { closeModal, confirmDialog, openModal } from '../ui/modal.js';
 import { showToast } from '../ui/toast.js';
+
+function formatRecurrenceSummary({ recurrence, dueDay, startDate, endDate }) {
+  if (recurrence === 'one_time') {
+    return 'Khoản chi một lần — không tự động nhắc lại kỳ sau.';
+  }
+  const dayText = `ngày ${pad2(Number(dueDay) || 1)}`;
+  const cycleText =
+    recurrence === 'monthly'
+      ? `${dayText} hàng tháng`
+      : recurrence === 'quarterly'
+        ? `${dayText} hàng quý (mỗi 3 tháng)`
+        : `${dayText} hàng năm`;
+  const rangeText = endDate
+    ? `từ ${formatDateVN(startDate)} đến ${formatDateVN(endDate)}`
+    : startDate
+      ? `bắt đầu từ ${formatDateVN(startDate)} (không giới hạn kết thúc)`
+      : '';
+  return `Tự động nhắc ${cycleText}${rangeText ? `, ${rangeText}` : ''} khi bạn đánh dấu Đã đóng kỳ hiện tại.`;
+}
+
+function formatBillScheduleSubtitle(bill) {
+  if (bill.recurrence === 'one_time') return 'Một lần';
+  const day = pad2(Number(bill.dueDay) || Number((bill.dueDate || '01').slice(8, 10)) || 1);
+  const cycle =
+    bill.recurrence === 'monthly'
+      ? `Ngày ${day} hàng tháng`
+      : bill.recurrence === 'quarterly'
+        ? `Ngày ${day} hàng quý`
+        : `Ngày ${day} hàng năm`;
+  if (bill.endDate) {
+    return `${cycle} · HĐ: ${formatDateVN(bill.startDate)} – ${formatDateVN(bill.endDate)}`;
+  }
+  return cycle;
+}
 
 export const billsModule = {
   id: 'bills',
@@ -33,14 +71,16 @@ export const billsModule = {
 
     function openBillForm(existing = null) {
       const isEdit = Boolean(existing);
+      const today = getTodayIso();
       const data = existing || {
         name: '',
         category: state.category !== 'all' ? state.category : 'utilities',
-        billingMonth: getCurrentMonth(),
-        dueDate: getTodayIso(),
+        startDate: today,
+        endDate: '',
+        dueDate: today,
+        dueDay: Number(today.slice(8, 10)),
         recurrence: 'monthly',
-        expectedAmount: 0,
-        actualAmount: '',
+        amount: '',
         provider: '',
         notes: '',
         status: 'unpaid',
@@ -61,7 +101,7 @@ export const billsModule = {
           <div>
             <label class="kv-label" for="bill-name">Tên hóa đơn / chi phí <span style="color:var(--kv-danger);">*</span></label>
             <input id="bill-name" name="name" type="text" class="kv-input" maxlength="160"
-                   placeholder="VD: BHXH Cơ sở Hưng Phú" value="${escapeHtml(data.name)}" required />
+                   placeholder="VD: Văn phòng cơ sở KDC Phú An" value="${escapeHtml(data.name)}" required />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -69,42 +109,55 @@ export const billsModule = {
               <select id="bill-category" name="category" class="kv-select">${categoryOpts}</select>
             </div>
             <div>
-              <label class="kv-label" for="bill-recurrence">Chu kỳ lặp</label>
+              <label class="kv-label" for="bill-recurrence">Chu kỳ nhắc đóng</label>
               <select id="bill-recurrence" name="recurrence" class="kv-select">${recurrenceOpts}</select>
             </div>
           </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="kv-label" for="bill-month">Kỳ hóa đơn <span style="color:var(--kv-danger);">*</span></label>
-              <input id="bill-month" name="billingMonth" type="month" class="kv-input tabular-nums" value="${escapeHtml(data.billingMonth)}" required />
+              <label class="kv-label" for="bill-start">Ngày bắt đầu hợp đồng <span style="color:var(--kv-danger);">*</span></label>
+              <input id="bill-start" name="startDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.startDate || data.dueDate)}" required />
             </div>
             <div>
-              <label class="kv-label" for="bill-due">Ngày đến hạn <span style="color:var(--kv-danger);">*</span></label>
+              <label class="kv-label" for="bill-end">Ngày kết thúc hợp đồng</label>
+              <input id="bill-end" name="endDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.endDate || '')}" />
+              <div class="text-[11px] mt-1" style="color: var(--kv-text-muted);">Để trống nếu không có hạn (điện, nước, BHXH...).</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div data-dueday-wrap>
+              <label class="kv-label" for="bill-dueday">Ngày nhắc đóng mỗi kỳ (1–31)</label>
+              <input id="bill-dueday" name="dueDay" type="number" min="1" max="31" class="kv-input tabular-nums"
+                     value="${Number(data.dueDay) || Number((data.dueDate || '01').slice(8, 10)) || 1}" />
+            </div>
+            <div>
+              <label class="kv-label" for="bill-due">Hạn đóng kỳ hiện tại <span style="color:var(--kv-danger);">*</span></label>
               <input id="bill-due" name="dueDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.dueDate)}" required />
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="kv-label" for="bill-expected">Số tiền dự kiến (₫) <span style="color:var(--kv-danger);">*</span></label>
-              <input id="bill-expected" name="expectedAmount" type="number" min="0" step="1000" class="kv-input tabular-nums"
-                     value="${Number(data.expectedAmount) || 0}" required />
-            </div>
-            <div>
-              <label class="kv-label" for="bill-actual">Số tiền thực tế (₫)</label>
-              <input id="bill-actual" name="actualAmount" type="number" min="0" step="1000" class="kv-input tabular-nums"
-                     placeholder="Để trống nếu chưa đóng"
-                     value="${data.actualAmount === null || data.actualAmount === undefined ? '' : escapeHtml(data.actualAmount)}" />
-            </div>
+
+          <div class="rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border"
+               style="background: var(--kv-accent-soft); border-color: rgba(47, 93, 80, 0.16); color: var(--kv-accent);"
+               data-recurrence-hint></div>
+
+          <div>
+            <label class="kv-label" for="bill-amount">Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
+            <input id="bill-amount" name="amount" type="number" min="0" step="1000" class="kv-input tabular-nums font-semibold"
+                   placeholder="VD: 7000000"
+                   value="${data.amount === '' || data.amount === undefined || data.amount === null ? '' : Number(data.amount)}" required />
           </div>
+
           <div>
             <label class="kv-label" for="bill-provider">Đơn vị / Nhà cung cấp</label>
             <input id="bill-provider" name="provider" type="text" class="kv-input" maxlength="120"
-                   placeholder="VD: BHXH Quận 8, EVN HCMC..." value="${escapeHtml(data.provider)}" />
+                   placeholder="VD: BHXH Quận 8, Chủ nhà..." value="${escapeHtml(data.provider)}" />
           </div>
           <div>
             <label class="kv-label" for="bill-notes">Ghi chú</label>
             <textarea id="bill-notes" name="notes" rows="2" class="kv-textarea" maxlength="500"
-                      placeholder="Mã khách hàng, hạn nộp...">${escapeHtml(data.notes)}</textarea>
+                      placeholder="VD: Có cọc trước 1 tháng...">${escapeHtml(data.notes)}</textarea>
           </div>
         </form>
       `;
@@ -121,18 +174,80 @@ export const billsModule = {
         onMount(backdrop) {
           const form = backdrop.querySelector('#bill-form');
           const errBox = backdrop.querySelector('[data-form-error]');
+          const hintBox = backdrop.querySelector('[data-recurrence-hint]');
+          const dueDayWrap = backdrop.querySelector('[data-dueday-wrap]');
+          const startInput = form.querySelector('#bill-start');
+          const endInput = form.querySelector('#bill-end');
+          const dueDayInput = form.querySelector('#bill-dueday');
+          const dueInput = form.querySelector('#bill-due');
+          const recInput = form.querySelector('#bill-recurrence');
+
+          let dueTouched = isEdit;
+
+          const updateHint = () => {
+            const recurrence = recInput.value;
+            const isOneTime = recurrence === 'one_time';
+            if (dueDayWrap) dueDayWrap.style.opacity = isOneTime ? '0.5' : '1';
+            if (dueDayInput) dueDayInput.disabled = isOneTime;
+            if (hintBox) {
+              hintBox.textContent = formatRecurrenceSummary({
+                recurrence,
+                dueDay: dueDayInput.value,
+                startDate: startInput.value,
+                endDate: endInput.value || null,
+              });
+            }
+          };
+
+          startInput?.addEventListener('change', () => {
+            if (!dueTouched && startInput.value) {
+              dueInput.value = startInput.value;
+              dueDayInput.value = String(Number(startInput.value.slice(8, 10)) || 1);
+            }
+            updateHint();
+          });
+          dueInput?.addEventListener('change', () => {
+            dueTouched = true;
+            if (!isEdit && dueInput.value) {
+              dueDayInput.value = String(Number(dueInput.value.slice(8, 10)) || 1);
+            }
+            updateHint();
+          });
+          endInput?.addEventListener('change', updateHint);
+          dueDayInput?.addEventListener('input', updateHint);
+          recInput?.addEventListener('change', updateHint);
+          updateHint();
+
           form?.addEventListener('submit', async (event) => {
             event.preventDefault();
             const fd = new FormData(form);
-            const rawActual = String(fd.get('actualAmount') || '').trim();
+            const rawAmount = String(fd.get('amount') || '').trim();
+            if (rawAmount === '') {
+              if (errBox) {
+                errBox.textContent = 'Vui lòng nhập số tiền thực đóng.';
+                errBox.classList.remove('hidden');
+              }
+              return;
+            }
+            const dueDate = String(fd.get('dueDate') || '');
+            const startDate = String(fd.get('startDate') || '') || dueDate;
+            const endDate = String(fd.get('endDate') || '').trim() || null;
+            const recurrence = String(fd.get('recurrence') || 'monthly');
+            const dueDay =
+              recurrence === 'one_time'
+                ? Number((dueDate || '2026-01-01').slice(8, 10)) || 1
+                : Number(fd.get('dueDay') || (dueDate || '2026-01-01').slice(8, 10) || 1);
+
             const payload = {
               name: String(fd.get('name') || '').trim(),
               category: String(fd.get('category') || 'other'),
-              recurrence: String(fd.get('recurrence') || 'monthly'),
-              billingMonth: String(fd.get('billingMonth') || ''),
-              dueDate: String(fd.get('dueDate') || ''),
-              expectedAmount: fd.get('expectedAmount') === '' ? '' : Number(fd.get('expectedAmount')),
-              actualAmount: rawActual === '' ? null : Number(rawActual),
+              recurrence,
+              startDate,
+              endDate,
+              dueDay,
+              dueDate,
+              billingMonth: dueDate ? dueDate.slice(0, 7) : '',
+              amount: Number(rawAmount),
               provider: String(fd.get('provider') || '').trim(),
               notes: String(fd.get('notes') || '').trim(),
             };
@@ -168,18 +283,18 @@ export const billsModule = {
 
       summaryEl.innerHTML = `
         <div class="kv-card p-4">
-          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Tổng dự kiến (tập lọc)</div>
-          <div class="text-2xl font-bold tabular-nums mt-1" style="color: var(--kv-text);">${escapeHtml(formatVND(summary.expectedTotal))}</div>
-          <div class="text-xs mt-1 tabular-nums" style="color: var(--kv-text-muted);">${items.length} khoản chi</div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Tổng chi phí (tập lọc)</div>
+          <div class="text-2xl font-bold tabular-nums mt-1" style="color: var(--kv-text);">${escapeHtml(formatVND(summary.totalAmount))}</div>
+          <div class="text-xs mt-1 tabular-nums" style="color: var(--kv-text-muted);">${items.length} kỳ hóa đơn</div>
         </div>
         <div class="kv-card p-4">
-          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Đã thực chi</div>
-          <div class="text-2xl font-bold tabular-nums mt-1" style="color: var(--kv-success);">${escapeHtml(formatVND(summary.actualPaidTotal))}</div>
-          <div class="text-xs mt-1" style="color: var(--kv-text-muted);">Đã đánh dấu Đã đóng</div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Đã đóng</div>
+          <div class="text-2xl font-bold tabular-nums mt-1" style="color: var(--kv-success);">${escapeHtml(formatVND(summary.paidTotal))}</div>
+          <div class="text-xs mt-1" style="color: var(--kv-text-muted);">Đã thanh toán</div>
         </div>
         <div class="kv-card p-4">
-          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Chưa đóng (dự kiến)</div>
-          <div class="text-2xl font-bold tabular-nums mt-1" style="color: ${summary.overdueCount > 0 ? 'var(--kv-danger)' : 'var(--kv-warning)'};">${escapeHtml(formatVND(summary.unpaidExpectedTotal))}</div>
+          <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--kv-text-muted);">Chưa đóng</div>
+          <div class="text-2xl font-bold tabular-nums mt-1" style="color: ${summary.overdueCount > 0 ? 'var(--kv-danger)' : 'var(--kv-warning)'};">${escapeHtml(formatVND(summary.unpaidTotal))}</div>
           <div class="text-xs mt-1 tabular-nums" style="color: var(--kv-text-muted);">
             Quá hạn: <strong style="color:var(--kv-danger);">${summary.overdueCount}</strong> · Sắp hạn: <strong style="color:var(--kv-warning);">${summary.dueSoonCount}</strong>
           </div>
@@ -206,6 +321,7 @@ export const billsModule = {
           const dueState = getBillDueState(bill, todayIso, DUE_SOON_DAYS);
           const isPaid = bill.status === 'paid';
           const deltaLabel = formatDueDeltaLabel(bill.dueDate, todayIso);
+          const scheduleSubtitle = formatBillScheduleSubtitle(bill);
 
           let dueBadge = '';
           if (dueState === 'overdue') {
@@ -221,8 +337,8 @@ export const billsModule = {
                   <span class="font-semibold" style="color: var(--kv-text);">${escapeHtml(bill.name)}</span>
                   ${dueBadge}
                 </div>
-                <div class="text-xs" style="color: var(--kv-text-muted);">
-                  ${escapeHtml(bill.provider || 'Chưa ghi đơn vị')} · ${escapeHtml(BILL_RECURRENCES[bill.recurrence] || bill.recurrence)}
+                <div class="text-xs tabular-nums" style="color: var(--kv-text-muted);">
+                  ${escapeHtml(scheduleSubtitle)}${bill.provider ? ` · ${escapeHtml(bill.provider)}` : ''}
                 </div>
               </td>
               <td>
@@ -234,9 +350,8 @@ export const billsModule = {
                   ${isPaid ? 'Đã thanh toán' : escapeHtml(deltaLabel)}
                 </div>
               </td>
-              <td class="text-right tabular-nums">${escapeHtml(formatVND(bill.expectedAmount))}</td>
-              <td class="text-right tabular-nums font-medium" style="color: ${bill.actualAmount !== null ? 'var(--kv-text)' : 'var(--kv-text-muted)'};">
-                ${bill.actualAmount !== null ? escapeHtml(formatVND(bill.actualAmount)) : '—'}
+              <td class="text-right tabular-nums font-semibold" style="color: var(--kv-text);">
+                ${escapeHtml(formatVND(bill.amount))}
               </td>
               <td class="text-center">
                 <button type="button"
@@ -265,14 +380,13 @@ export const billsModule = {
       listEl.innerHTML = `
         <div class="kv-card overflow-hidden">
           <div class="kv-table-wrap kv-scroll">
-            <table class="kv-table" style="min-width: 820px;">
+            <table class="kv-table" style="min-width: 760px;">
               <thead>
                 <tr>
-                  <th>Khoản chi / Hóa đơn</th>
+                  <th>Khoản chi / Chu kỳ hợp đồng</th>
                   <th>Danh mục</th>
-                  <th>Hạn đóng</th>
-                  <th class="text-right">Dự kiến</th>
-                  <th class="text-right">Thực tế</th>
+                  <th>Hạn đóng kỳ này</th>
+                  <th class="text-right">Số tiền</th>
                   <th class="text-center">Trạng thái</th>
                   <th class="text-right">Thao tác</th>
                 </tr>
@@ -281,7 +395,7 @@ export const billsModule = {
             </table>
           </div>
           <div class="px-4 py-2.5 text-xs border-t" style="border-color: var(--kv-border); background: var(--kv-surface-subtle); color: var(--kv-text-muted);">
-            Mẹo: Khi bấm chuyển sang <strong>Đã đóng</strong> mà ô Thực tế đang trống, hệ thống tự động điền theo số Dự kiến (vẫn sửa lại được sau).
+            Mẹo: Khi bấm chuyển sang <strong>Đã đóng</strong> với khoản lặp lại, hệ thống tự động tạo lịch nhắc cho <strong>kỳ tiếp theo</strong> cho đến ngày kết thúc hợp đồng.
           </div>
         </div>
       `;
@@ -380,13 +494,26 @@ export const billsModule = {
         renderData();
       } else if (action === 'toggle-status' && id) {
         try {
-          const updated = await store.toggleBillStatus(id);
-          showToast(
-            updated.status === 'paid'
-              ? `Đã đóng "${updated.name}".`
-              : `Đã chuyển "${updated.name}" về Chưa đóng.`,
-            'success'
-          );
+          const result = await store.toggleBillStatus(id);
+          if (result.status === 'paid') {
+            if (result._nextBillCreated) {
+              showToast(
+                `Đã đóng ${formatMonthVN(result.billingMonth)} — Đã tạo lịch nhắc kỳ tiếp theo: ${formatDateVN(result._nextBillCreated.dueDate)}.`,
+                'success',
+                4500
+              );
+            } else if (result._contractCompleted) {
+              showToast(
+                `Đã đóng kỳ cuối cùng — Hợp đồng đã hoàn tất đến ${formatDateVN(result.endDate)}.`,
+                'success',
+                4500
+              );
+            } else {
+              showToast(`Đã đánh dấu Đã đóng "${result.name}".`, 'success');
+            }
+          } else {
+            showToast(`Đã chuyển "${result.name}" về Chưa đóng.`, 'success');
+          }
         } catch (err) {
           showToast(err.message, 'error');
         }

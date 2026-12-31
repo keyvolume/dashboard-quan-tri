@@ -12,14 +12,14 @@ import {
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
 import { createGoogleSheetsAdapter } from './adapters/googleSheetsAdapter.js';
 import { assertStorageAdapter } from './adapters/storageAdapter.js';
-import { createSeedPayload } from './seed.js';
+import { createSeedPayload } from './seed.js?v=2';
 import {
   computeNetSalary,
   validateBackupPayload,
   validateBillRecord,
   validatePayrollRecord,
   validateScheduleItem,
-} from './validators.js';
+} from './validators.js?v=2';
 import {
   diffDays,
   getBillDueState,
@@ -35,6 +35,42 @@ function generateId(prefix) {
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+function pad2(num) {
+  return String(num).padStart(2, '0');
+}
+
+/**
+ * Tính ngày đến hạn kế tiếp theo chu kỳ, kẹp ngày theo cuối tháng (vd 31 -> 28/29 ở tháng 2).
+ * @param {string} currentDueDate - YYYY-MM-DD
+ * @param {"monthly"|"quarterly"|"yearly"|"one_time"} recurrence
+ * @param {number} [dueDay] - Ngày nhắc đóng mong muốn (1..31)
+ * @returns {string|null} YYYY-MM-DD hoặc null nếu one_time
+ */
+export function computeNextDueDate(currentDueDate, recurrence, dueDay) {
+  if (!currentDueDate || recurrence === 'one_time') return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(currentDueDate);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1; // 0..11
+  const currentDay = Number(match[3]);
+  const targetDay = Number.isInteger(dueDay) && dueDay >= 1 && dueDay <= 31 ? dueDay : currentDay;
+
+  let monthAdd = 0;
+  if (recurrence === 'monthly') monthAdd = 1;
+  else if (recurrence === 'quarterly') monthAdd = 3;
+  else if (recurrence === 'yearly') monthAdd = 12;
+  else return null;
+
+  const totalMonths = year * 12 + monthIdx + monthAdd;
+  const nextYear = Math.floor(totalMonths / 12);
+  const nextMonthIdx = totalMonths % 12;
+  const daysInNextMonth = new Date(Date.UTC(nextYear, nextMonthIdx + 1, 0)).getUTCDate();
+  const nextDay = Math.min(targetDay, daysInNextMonth);
+
+  return `${nextYear}-${pad2(nextMonthIdx + 1)}-${pad2(nextDay)}`;
 }
 
 function resolveDefaultAdapter() {
@@ -411,18 +447,19 @@ export function createStore(customAdapter) {
   }
 
   function getBillsSummary(items = state.bills, todayIso = getTodayIso(), dueSoonDays = DUE_SOON_DAYS) {
-    let expectedTotal = 0;
-    let actualPaidTotal = 0;
-    let unpaidExpectedTotal = 0;
+    let totalAmount = 0;
+    let paidTotal = 0;
+    let unpaidTotal = 0;
     let overdueCount = 0;
     let dueSoonCount = 0;
 
     for (const bill of items) {
-      expectedTotal += bill.expectedAmount;
+      const value = Number(bill.amount) || 0;
+      totalAmount += value;
       if (bill.status === 'paid') {
-        actualPaidTotal += bill.actualAmount !== null ? bill.actualAmount : bill.expectedAmount;
+        paidTotal += value;
       } else {
-        unpaidExpectedTotal += bill.expectedAmount;
+        unpaidTotal += value;
         const ds = getBillDueState(bill, todayIso, dueSoonDays);
         if (ds === 'overdue') overdueCount += 1;
         if (ds === 'due_soon') dueSoonCount += 1;
@@ -430,9 +467,9 @@ export function createStore(customAdapter) {
     }
 
     return {
-      expectedTotal,
-      actualPaidTotal,
-      unpaidExpectedTotal,
+      totalAmount,
+      paidTotal,
+      unpaidTotal,
       overdueCount,
       dueSoonCount,
     };
@@ -440,14 +477,28 @@ export function createStore(customAdapter) {
 
   async function addBill(input) {
     const nowIso = new Date().toISOString();
+    const id = generateId('bill');
     const status = input.status || 'unpaid';
-    const expected = Number(input.expectedAmount) || 0;
-    const rawActual = input.actualAmount === '' || input.actualAmount === undefined ? null : input.actualAmount;
+    const dueDate = input.dueDate || input.startDate || getTodayIso();
+    const startDate = input.startDate || dueDate;
+    const dueDay =
+      input.dueDay !== undefined && input.dueDay !== '' && input.dueDay !== null
+        ? Number(input.dueDay)
+        : /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+          ? Number(dueDate.slice(8, 10))
+          : 1;
+    const billingMonth = input.billingMonth || (/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate.slice(0, 7) : getCurrentMonth());
+
     const candidate = {
       ...input,
-      id: generateId('bill'),
+      id,
+      seriesId: input.seriesId || id,
+      billingMonth,
+      startDate,
+      endDate: input.endDate || null,
+      dueDay,
+      dueDate,
       status,
-      actualAmount: status === 'paid' && rawActual === null ? expected : rawActual,
       paidAt: status === 'paid' ? nowIso : null,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -468,20 +519,22 @@ export function createStore(customAdapter) {
     const existing = state.bills[idx];
     const nowIso = new Date().toISOString();
     const nextStatus = patch.status ?? existing.status;
-    const nextExpected = patch.expectedAmount !== undefined ? patch.expectedAmount : existing.expectedAmount;
-    let nextActual = patch.actualAmount !== undefined ? patch.actualAmount : existing.actualAmount;
-    if (nextActual === '' || nextActual === undefined) nextActual = null;
-    if (nextStatus === 'paid' && nextActual === null) {
-      nextActual = Number(nextExpected) || 0;
-    }
+    const nextDueDate = patch.dueDate !== undefined ? patch.dueDate : existing.dueDate;
+    const nextBillingMonth =
+      patch.billingMonth !== undefined && patch.billingMonth !== ''
+        ? patch.billingMonth
+        : /^\d{4}-\d{2}-\d{2}$/.test(nextDueDate)
+          ? nextDueDate.slice(0, 7)
+          : existing.billingMonth;
     const paidAt = nextStatus === 'paid' ? existing.paidAt || nowIso : null;
 
     const candidate = {
       ...existing,
       ...patch,
       id: existing.id,
-      expectedAmount: nextExpected,
-      actualAmount: nextActual,
+      seriesId: patch.seriesId || existing.seriesId || existing.id,
+      dueDate: nextDueDate,
+      billingMonth: nextBillingMonth,
       status: nextStatus,
       paidAt,
       createdAt: existing.createdAt,
@@ -509,14 +562,81 @@ export function createStore(customAdapter) {
   }
 
   async function toggleBillStatus(id) {
-    const existing = state.bills.find((item) => item.id === id);
-    if (!existing) throw new Error('Không tìm thấy hóa đơn.');
+    const idx = state.bills.findIndex((item) => item.id === id);
+    if (idx === -1) throw new Error('Không tìm thấy hóa đơn.');
+    const existing = state.bills[idx];
+    const nowIso = new Date().toISOString();
     const nextStatus = existing.status === 'paid' ? 'unpaid' : 'paid';
-    const patch = { status: nextStatus };
-    if (nextStatus === 'paid' && existing.actualAmount === null) {
-      patch.actualAmount = existing.expectedAmount;
+
+    const updatedCandidate = {
+      ...existing,
+      status: nextStatus,
+      paidAt: nextStatus === 'paid' ? nowIso : null,
+      updatedAt: nowIso,
+    };
+    const validatedUpdated = validateBillRecord(updatedCandidate);
+    if (!validatedUpdated.valid) throw new Error(validatedUpdated.errors.join(' '));
+    const updatedBill = validatedUpdated.value;
+
+    const next = [...state.bills];
+    next[idx] = updatedBill;
+
+    let nextBillCreated = null;
+    let contractCompleted = false;
+
+    if (nextStatus === 'paid' && updatedBill.recurrence !== 'one_time') {
+      const nextDueDate = computeNextDueDate(
+        updatedBill.dueDate,
+        updatedBill.recurrence,
+        updatedBill.dueDay
+      );
+      if (nextDueDate) {
+        if (updatedBill.endDate && nextDueDate > updatedBill.endDate) {
+          contractCompleted = true;
+        } else {
+          const alreadyExists = next.some(
+            (b) => b.seriesId === updatedBill.seriesId && b.dueDate === nextDueDate
+          );
+          if (!alreadyExists) {
+            const nextCandidate = {
+              id: generateId('bill'),
+              seriesId: updatedBill.seriesId,
+              name: updatedBill.name,
+              category: updatedBill.category,
+              billingMonth: nextDueDate.slice(0, 7),
+              startDate: updatedBill.startDate,
+              endDate: updatedBill.endDate,
+              dueDay: updatedBill.dueDay,
+              dueDate: nextDueDate,
+              recurrence: updatedBill.recurrence,
+              amount: updatedBill.amount,
+              status: 'unpaid',
+              paidAt: null,
+              provider: updatedBill.provider,
+              notes: updatedBill.notes,
+              createdAt: nowIso,
+              updatedAt: nowIso,
+            };
+            const validatedNext = validateBillRecord(nextCandidate);
+            if (validatedNext.valid) {
+              next.push(validatedNext.value);
+              nextBillCreated = validatedNext.value;
+            }
+          }
+        }
+      }
     }
-    return updateBill(id, patch);
+
+    await adapter.saveCollection('bills', next);
+    state.bills = next;
+    state.meta.updatedAt = nowIso;
+    emit();
+
+    return {
+      ...clone(updatedBill),
+      _nextBillCreated: nextBillCreated ? clone(nextBillCreated) : null,
+      _contractCompleted: contractCompleted,
+    };
   }
 
   // ---------------- DASHBOARD SUMMARY ----------------
@@ -540,7 +660,7 @@ export function createStore(customAdapter) {
     const overdueBills = unpaidBills.filter((b) => getBillDueState(b, todayIso, dueSoonDays) === 'overdue');
     const dueSoonBills = unpaidBills.filter((b) => getBillDueState(b, todayIso, dueSoonDays) === 'due_soon');
     const attentionBills = sortBills([...overdueBills, ...dueSoonBills], todayIso);
-    const attentionAmount = attentionBills.reduce((sum, b) => sum + b.expectedAmount, 0);
+    const attentionAmount = attentionBills.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
 
     return {
       schedule: {

@@ -66,7 +66,7 @@ export function mountLayout(rootEl, { modules, onNavigate, onExport, onImportFil
           </button>
           <input type="file" accept=".json,application/json" class="hidden" data-import-input />
           <div class="px-2 pt-2 text-[11px]" style="color: var(--kv-text-muted);">
-            Lưu trữ: <strong style="color: var(--kv-text);">localStorage</strong> (MVP)
+            Lưu trữ: <strong style="color: var(--kv-text);">localStorage</strong> · v1.1
           </div>
         </div>
       </aside>

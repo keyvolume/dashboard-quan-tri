@@ -216,13 +216,16 @@ Với tư cách là quản trị viên, tôi muốn xuất toàn bộ dữ liệ
 ```json
 {
   "id": "bill-001",
+  "seriesId": "series-bhxh-hung-phu",
   "name": "BHXH Cơ sở Hưng Phú",
   "category": "insurance",
-  "billingMonth": "2026-12",
+  "billingMonth": "2027-01",
+  "startDate": "2026-05-01",
+  "endDate": null,
+  "dueDay": 3,
   "dueDate": "2027-01-03",
   "recurrence": "monthly",
-  "expectedAmount": 6800000,
-  "actualAmount": null,
+  "amount": 6800000,
   "status": "unpaid",
   "paidAt": null,
   "provider": "BHXH Quận 8",
@@ -231,13 +234,15 @@ Với tư cách là quản trị viên, tôi muốn xuất toàn bộ dữ liệ
   "updatedAt": "2026-12-31T08:00:00.000Z"
 }
 ```
+- `seriesId`: mã nhóm các kỳ thuộc cùng một hợp đồng/khoản chi định kỳ (dùng chống sinh trùng).
 - `category`: enum `"utilities" | "internet" | "rent" | "insurance" | "tax" | "other"`.
-- `billingMonth`: định dạng `"YYYY-MM"`.
-- `dueDate`: ISO date `"YYYY-MM-DD"`.
+- `billingMonth`: định dạng `"YYYY-MM"` (tự suy ra từ `dueDate`).
+- `startDate` / `endDate`: ngày bắt đầu hợp đồng (`YYYY-MM-DD`) và ngày kết thúc hợp đồng (`null` nếu vô thời hạn).
+- `dueDay`: ngày nhắc đóng trong mỗi kỳ (`1..31`, tự kẹp cuối tháng).
+- `dueDate`: ISO date `"YYYY-MM-DD"` của kỳ hiện tại.
 - `recurrence`: enum `"monthly" | "quarterly" | "yearly" | "one_time"`.
-- `expectedAmount`: số nguyên VND `>= 0`.
-- `actualAmount`: số nguyên VND `>= 0` hoặc `null` khi chưa phát sinh số thực tế.
-- `status`: enum `"unpaid" | "paid"`.
+- `amount`: số tiền thực đóng, số nguyên VND `>= 0` (tương thích ngược đọc từ `actualAmount ?? expectedAmount` nếu nhập dữ liệu cũ).
+- `status`: enum `"unpaid" | "paid"`. Khi chuyển `unpaid -> paid` với khoản lặp lại, tự động sinh kỳ nhắc tiếp theo cho tới `endDate`.
 - `paidAt`: ISO datetime string hoặc `null`.
 
 ---

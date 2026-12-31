@@ -222,6 +222,7 @@ export function validatePayrollRecord(raw, { requireId = true } = {}) {
 
 /**
  * Validate & chuẩn hóa một RecurringBill
+ * Hỗ trợ tương thích ngược dữ liệu cũ (expectedAmount/actualAmount -> amount)
  */
 export function validateBillRecord(raw, { requireId = true } = {}) {
   const errors = [];
@@ -242,23 +243,57 @@ export function validateBillRecord(raw, { requireId = true } = {}) {
     errors.push('Danh mục hóa đơn không hợp lệ.');
   }
 
-  const billingMonth = normalizeString(raw.billingMonth);
-  if (!ISO_MONTH_RE.test(billingMonth)) {
-    errors.push('Kỳ hóa đơn phải đúng định dạng YYYY-MM.');
-  }
-
-  const dueDate = normalizeString(raw.dueDate);
-  if (!isValidIsoDate(dueDate)) {
-    errors.push('Ngày đến hạn phải đúng định dạng YYYY-MM-DD hợp lệ.');
-  }
-
   const recurrence = normalizeString(raw.recurrence || 'monthly');
   if (!BILL_RECURRENCE_SET.has(recurrence)) {
     errors.push('Chu kỳ lặp không hợp lệ.');
   }
 
-  const expectedAmount = parseNonNegativeInt(raw.expectedAmount, 'Số tiền dự kiến', errors);
-  const actualAmount = parseNonNegativeInt(raw.actualAmount, 'Số tiền thực tế', errors, { allowNull: true });
+  const dueDate = normalizeString(raw.dueDate);
+  if (!isValidIsoDate(dueDate)) {
+    errors.push('Hạn đóng kỳ hiện tại phải đúng định dạng YYYY-MM-DD hợp lệ.');
+  }
+
+  const rawBillingMonth = normalizeString(raw.billingMonth);
+  const billingMonth = rawBillingMonth || (isValidIsoDate(dueDate) ? dueDate.slice(0, 7) : '');
+  if (!ISO_MONTH_RE.test(billingMonth)) {
+    errors.push('Kỳ hóa đơn phải đúng định dạng YYYY-MM.');
+  }
+
+  const rawStartDate = normalizeString(raw.startDate);
+  const startDate = rawStartDate || (isValidIsoDate(dueDate) ? dueDate : '');
+  if (!isValidIsoDate(startDate)) {
+    errors.push('Ngày bắt đầu phải đúng định dạng YYYY-MM-DD hợp lệ.');
+  }
+
+  let endDate = raw.endDate === null || raw.endDate === undefined || raw.endDate === ''
+    ? null
+    : normalizeString(raw.endDate);
+  if (endDate !== null) {
+    if (!isValidIsoDate(endDate)) {
+      errors.push('Ngày kết thúc hợp đồng phải đúng định dạng YYYY-MM-DD hợp lệ.');
+    } else if (isValidIsoDate(startDate) && endDate < startDate) {
+      errors.push('Ngày kết thúc hợp đồng phải lớn hơn hoặc bằng ngày bắt đầu.');
+    }
+  }
+
+  const fallbackDueDay = isValidIsoDate(dueDate) ? Number(dueDate.slice(8, 10)) : 1;
+  let dueDay = raw.dueDay === null || raw.dueDay === undefined || raw.dueDay === ''
+    ? fallbackDueDay
+    : Number(raw.dueDay);
+  if (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) {
+    errors.push('Ngày nhắc đóng mỗi kỳ phải là số nguyên từ 1 đến 31.');
+    dueDay = fallbackDueDay;
+  }
+
+  // Tương thích ngược: dữ liệu cũ có expectedAmount / actualAmount
+  const legacyAmount =
+    raw.actualAmount !== null && raw.actualAmount !== undefined && raw.actualAmount !== ''
+      ? raw.actualAmount
+      : raw.expectedAmount;
+  const amountSource = raw.amount !== undefined ? raw.amount : legacyAmount;
+  const amount = parseNonNegativeInt(amountSource, 'Số tiền thực đóng', errors);
+
+  const seriesId = normalizeString(raw.seriesId) || id;
 
   const status = normalizeString(raw.status || 'unpaid');
   if (!BILL_STATUS_SET.has(status)) {
@@ -290,13 +325,16 @@ export function validateBillRecord(raw, { requireId = true } = {}) {
     errors,
     value: {
       id,
+      seriesId,
       name,
       category,
       billingMonth,
+      startDate,
+      endDate,
+      dueDay,
       dueDate,
       recurrence,
-      expectedAmount,
-      actualAmount,
+      amount,
       status,
       paidAt,
       provider,

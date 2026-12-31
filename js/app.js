@@ -3,11 +3,11 @@
  */
 import { APP_SHORT_NAME, ORG_NAME } from './config.js';
 import { createRouter } from './core/router.js';
-import { store } from './data/store.js';
-import { validateBackupPayload } from './data/validators.js';
-import { MODULES } from './modules/registry.js';
+import { store } from './data/store.js?v=2';
+import { validateBackupPayload } from './data/validators.js?v=2';
+import { MODULES } from './modules/registry.js?v=2';
 import { getTodayIso } from './ui/formatters.js';
-import { mountLayout } from './ui/layout.js';
+import { mountLayout } from './ui/layout.js?v=2';
 import { confirmDialog } from './ui/modal.js';
 import { showToast } from './ui/toast.js';
 
