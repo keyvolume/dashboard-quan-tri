@@ -6,16 +6,19 @@
  */
 import { BILL_CATEGORIES, BILL_RECURRENCES, DUE_SOON_DAYS } from '../config.js';
 import {
+  attachMoneyInputs,
   diffDays,
   escapeHtml,
   formatDateVN,
   formatDueDeltaLabel,
+  formatMoneyInput,
   formatMonthVN,
   formatVND,
   getBillDueState,
   getTodayIso,
   pad2,
-} from '../ui/formatters.js';
+  parseMoneyInput,
+} from '../ui/formatters.js?v=7';
 import { icon } from '../ui/icons.js';
 import { closeModal, confirmDialog, openModal } from '../ui/modal.js';
 import { showToast } from '../ui/toast.js';
@@ -145,9 +148,9 @@ export const billsModule = {
 
           <div>
             <label class="kv-label" for="bill-amount" data-amount-label>Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
-            <input id="bill-amount" name="amount" type="number" min="0" step="1000" class="kv-input tabular-nums font-semibold"
-                   placeholder="VD: 7000000"
-                   value="${data.amount === '' || data.amount === undefined || data.amount === null ? '' : Number(data.amount)}" />
+            <input id="bill-amount" name="amount" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums font-semibold"
+                   placeholder="VD: 7.000.000"
+                   value="${formatMoneyInput(data.amount)}" data-money-input />
             <div class="hidden text-[11px] mt-1" style="color: var(--kv-text-muted);" data-amount-hint>
               Với Điện / Nước, bạn có thể để trống — khi bấm <strong>Đã đóng</strong> hệ thống sẽ hỏi số tiền thực đóng của tháng đó.
             </div>
@@ -206,7 +209,7 @@ export const billsModule = {
             if (amountInput) {
               amountInput.placeholder = isOptional
                 ? 'Để trống — sẽ nhập khi có hóa đơn / lúc bấm Đã đóng'
-                : 'VD: 7000000';
+                : 'VD: 7.000.000';
               amountInput.required = !isOptional;
             }
             if (amountHint) {
@@ -288,6 +291,7 @@ export const billsModule = {
           endInput?.addEventListener('change', updateAutoCyclePreview);
           recInput?.addEventListener('change', updateAutoCyclePreview);
           catInput?.addEventListener('change', updateAmountField);
+          attachMoneyInputs(form);
           updateAutoCyclePreview();
           updateAmountField();
 
@@ -295,9 +299,9 @@ export const billsModule = {
             event.preventDefault();
             const fd = new FormData(form);
             const category = String(fd.get('category') || 'other');
-            const rawAmount = String(fd.get('amount') || '').trim();
+            const parsedAmount = parseMoneyInput(fd.get('amount'));
             const allowEmptyAmount = category === 'utilities' && !isHistoricalPaid;
-            if (rawAmount === '' && !allowEmptyAmount) {
+            if (parsedAmount === null && !allowEmptyAmount) {
               if (errBox) {
                 errBox.textContent = 'Vui lòng nhập số tiền thực đóng.';
                 errBox.classList.remove('hidden');
@@ -332,7 +336,7 @@ export const billsModule = {
               dueDay,
               dueDate,
               billingMonth: dueDate.slice(0, 7),
-              amount: rawAmount === '' ? null : Number(rawAmount),
+              amount: parsedAmount,
               provider: String(fd.get('provider') || '').trim(),
               notes: String(fd.get('notes') || '').trim(),
             };
@@ -653,10 +657,10 @@ export const billsModule = {
                      data-paid-error></div>
                 <div>
                   <label class="kv-label" for="paid-amount-input">Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
-                  <input id="paid-amount-input" name="paidAmount" type="number" min="0" step="1000"
+                  <input id="paid-amount-input" name="paidAmount" type="text" inputmode="numeric" autocomplete="off"
                          class="kv-input tabular-nums font-semibold"
-                         placeholder="VD: 380000"
-                         value="${existing.amount === null ? '' : Number(existing.amount)}" required />
+                         placeholder="VD: 380.000"
+                         value="${formatMoneyInput(existing.amount)}" data-money-input required />
                 </div>
                 ${existing.category === 'utilities' && existing.recurrence !== 'one_time'
                   ? `<div class="text-[11px]" style="color: var(--kv-text-muted);">Kỳ tiếp theo sẽ tự động tạo ở trạng thái <strong>Chưa có số</strong> để bạn nhập khi có hóa đơn tháng sau.</div>`
@@ -670,11 +674,11 @@ export const billsModule = {
             onMount(backdrop) {
               const pForm = backdrop.querySelector('#bill-paid-form');
               const pErr = backdrop.querySelector('[data-paid-error]');
+              attachMoneyInputs(pForm);
               pForm?.addEventListener('submit', async (ev) => {
                 ev.preventDefault();
-                const rawVal = String(new FormData(pForm).get('paidAmount') || '').trim();
-                const num = Number(rawVal);
-                if (rawVal === '' || !Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+                const num = parseMoneyInput(new FormData(pForm).get('paidAmount'));
+                if (num === null || !Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
                   if (pErr) {
                     pErr.textContent = 'Vui lòng nhập số tiền thực đóng hợp lệ (số nguyên không âm).';
                     pErr.classList.remove('hidden');

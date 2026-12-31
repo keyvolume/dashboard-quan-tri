@@ -10,6 +10,48 @@ export function formatVND(amount) {
   return `${vndFormatter.format(Math.round(num))} ₫`;
 }
 
+/** Format giá trị tiền cho ô input (VD: 15000000 -> "15.000.000", rỗng -> "") */
+export function formatMoneyInput(value) {
+  if (value === '' || value === null || value === undefined) return '';
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return '';
+  return vndFormatter.format(Number(digits));
+}
+
+/** Parse giá trị tiền từ ô input có dấu chấm phân cách (VD: "15.000.000" -> 15000000, rỗng -> null) */
+export function parseMoneyInput(value) {
+  if (value === null || value === undefined) return null;
+  const digits = String(value).replace(/\D/g, '');
+  if (!digits) return null;
+  return Number(digits);
+}
+
+/** Tự động định dạng dấu chấm hàng nghìn khi gõ/dán và giữ đúng vị trí con trỏ */
+export function attachMoneyInputs(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('input[data-money-input]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const prevValue = input.value;
+      const prevPos = input.selectionStart ?? prevValue.length;
+      const digitsBeforeCaret = prevValue.slice(0, prevPos).replace(/\D/g, '').length;
+
+      const formatted = formatMoneyInput(prevValue);
+      if (formatted === prevValue) return;
+      input.value = formatted;
+
+      if (document.activeElement === input && typeof input.setSelectionRange === 'function') {
+        let nextPos = 0;
+        let seenDigits = 0;
+        while (nextPos < formatted.length && seenDigits < digitsBeforeCaret) {
+          if (/\d/.test(formatted[nextPos])) seenDigits += 1;
+          nextPos += 1;
+        }
+        input.setSelectionRange(nextPos, nextPos);
+      }
+    });
+  });
+}
+
 export function pad2(n) {
   return String(n).padStart(2, '0');
 }

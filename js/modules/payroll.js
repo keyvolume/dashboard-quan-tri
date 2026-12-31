@@ -5,18 +5,22 @@
  * - Hỗ trợ Xem & In Phiếu lương chuẩn A4 (window.print)
  */
 import {
+  attachMoneyInputs,
   escapeHtml,
   formatDateVN,
+  formatMoneyInput,
   formatMonthVN,
   formatVND,
   getCurrentMonth,
-} from '../ui/formatters.js';
+  parseMoneyInput,
+} from '../ui/formatters.js?v=7';
 import { icon } from '../ui/icons.js';
 import { closeModal, confirmDialog, openModal } from '../ui/modal.js';
 import { showToast } from '../ui/toast.js';
 
 function num(v) {
-  return Number(v) || 0;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  return parseMoneyInput(v) ?? 0;
 }
 
 function calcPreview(form) {
@@ -330,33 +334,33 @@ export const payrollModule = {
 
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <label class="sm:col-span-4 text-xs font-medium" for="pay-base">Lương cơ bản</label>
-              <input id="pay-base" name="baseSalary" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.baseSalary}" data-calc-field />
+              <input id="pay-base" name="baseSalary" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.baseSalary)}" data-money-input data-calc-field />
               <input name="baseSalaryNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="VD: Theo hợp đồng" value="${escapeHtml(f.baseSalaryNote)}" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <label class="sm:col-span-4 text-xs font-medium" for="pay-meal">Phụ cấp ăn trưa</label>
-              <input id="pay-meal" name="mealAllowance" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.mealAllowance}" data-calc-field />
+              <input id="pay-meal" name="mealAllowance" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.mealAllowance)}" data-money-input data-calc-field />
               <input name="mealAllowanceNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="VD: 30.000 1 ngày" value="${escapeHtml(f.mealAllowanceNote)}" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <label class="sm:col-span-4 text-xs font-medium" for="pay-fuel">Phụ cấp xăng xe</label>
-              <input id="pay-fuel" name="fuelAllowance" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.fuelAllowance}" data-calc-field />
+              <input id="pay-fuel" name="fuelAllowance" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.fuelAllowance)}" data-money-input data-calc-field />
               <input name="fuelAllowanceNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="Ghi chú..." value="${escapeHtml(f.fuelAllowanceNote)}" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <label class="sm:col-span-4 text-xs font-medium" for="pay-ot">Tăng ca</label>
-              <input id="pay-ot" name="overtimePay" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.overtimePay}" data-calc-field />
+              <input id="pay-ot" name="overtimePay" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.overtimePay)}" data-money-input data-calc-field />
               <input name="overtimePayNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="VD: 24/11 x4 lương" value="${escapeHtml(f.overtimePayNote)}" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <label class="sm:col-span-4 text-xs font-medium" for="pay-att">Thưởng chuyên cần</label>
-              <input id="pay-att" name="attendanceBonus" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.attendanceBonus}" data-calc-field />
+              <input id="pay-att" name="attendanceBonus" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.attendanceBonus)}" data-money-input data-calc-field />
               <input name="attendanceBonusNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="Ghi chú..." value="${escapeHtml(f.attendanceBonusNote)}" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
               <input name="revenueBonusLabel" type="text" maxlength="80" class="sm:col-span-4 kv-input text-xs font-medium"
                      value="${escapeHtml(f.revenueBonusLabel)}" placeholder="Doanh thu công ty + %" />
-              <input id="pay-rev" name="revenueBonus" type="number" min="0" step="1000" class="sm:col-span-4 kv-input tabular-nums" value="${f.revenueBonus}" data-calc-field />
+              <input id="pay-rev" name="revenueBonus" type="text" inputmode="numeric" autocomplete="off" class="sm:col-span-4 kv-input tabular-nums text-right" value="${formatMoneyInput(f.revenueBonus)}" data-money-input data-calc-field />
               <input name="revenueBonusNote" type="text" class="sm:col-span-4 kv-input text-xs" placeholder="Ghi chú..." value="${escapeHtml(f.revenueBonusNote)}" />
             </div>
 
@@ -384,30 +388,30 @@ export const payrollModule = {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
                 <label class="kv-label" for="pay-bhxh">BHXH (₫)</label>
-                <input id="pay-bhxh" name="bhxh" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.bhxh}" data-calc-field />
+                <input id="pay-bhxh" name="bhxh" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.bhxh)}" data-money-input data-calc-field />
               </div>
               <div>
                 <label class="kv-label" for="pay-bhyt">BHYT (₫)</label>
-                <input id="pay-bhyt" name="bhyt" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.bhyt}" data-calc-field />
+                <input id="pay-bhyt" name="bhyt" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.bhyt)}" data-money-input data-calc-field />
               </div>
               <div>
                 <label class="kv-label" for="pay-bhtn">BHTN (₫)</label>
-                <input id="pay-bhtn" name="bhtn" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.bhtn}" data-calc-field />
+                <input id="pay-bhtn" name="bhtn" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.bhtn)}" data-money-input data-calc-field />
               </div>
               <div>
                 <label class="kv-label" for="pay-bhtnld">BHTNLĐ (₫)</label>
-                <input id="pay-bhtnld" name="bhtnld" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.bhtnld}" data-calc-field />
+                <input id="pay-bhtnld" name="bhtnld" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.bhtnld)}" data-money-input data-calc-field />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="kv-label" for="pay-pit">Thuế TNCN (₫)</label>
-                <input id="pay-pit" name="pitTax" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.pitTax}" data-calc-field />
+                <input id="pay-pit" name="pitTax" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.pitTax)}" data-money-input data-calc-field />
               </div>
               <div>
                 <label class="kv-label" for="pay-other-ded">Khấu trừ khác / Tạm ứng (₫)</label>
-                <input id="pay-other-ded" name="otherDeduction" type="number" min="0" step="1000" class="kv-input tabular-nums" value="${f.otherDeduction}" data-calc-field />
+                <input id="pay-other-ded" name="otherDeduction" type="text" inputmode="numeric" autocomplete="off" class="kv-input tabular-nums text-right" value="${formatMoneyInput(f.otherDeduction)}" data-money-input data-calc-field />
               </div>
             </div>
           </div>
@@ -471,12 +475,14 @@ export const payrollModule = {
 
           backdrop.querySelector('[data-auto-insurance]')?.addEventListener('click', () => {
             const base = num(form.baseSalary.value);
-            form.bhxh.value = Math.round(base * 0.25);
-            form.bhyt.value = Math.round(base * 0.045);
-            form.bhtn.value = Math.round(base * 0.02);
-            form.bhtnld.value = Math.round(base * 0.005);
+            form.bhxh.value = formatMoneyInput(Math.round(base * 0.25));
+            form.bhyt.value = formatMoneyInput(Math.round(base * 0.045));
+            form.bhtn.value = formatMoneyInput(Math.round(base * 0.02));
+            form.bhtnld.value = formatMoneyInput(Math.round(base * 0.005));
             recalc();
           });
+
+          attachMoneyInputs(form);
 
           form?.querySelectorAll('[data-calc-field]').forEach((el) => {
             el.addEventListener('input', recalc);

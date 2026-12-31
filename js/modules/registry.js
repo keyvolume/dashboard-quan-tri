@@ -1,10 +1,10 @@
 /**
  * Module Registry khai báo — thêm phân hệ mới chỉ cần import và đưa vào mảng MODULES.
  */
-import { dashboardModule } from './dashboard.js?v=6';
+import { dashboardModule } from './dashboard.js?v=7';
 import { scheduleModule } from './schedule.js';
-import { payrollModule } from './payroll.js?v=6';
-import { billsModule } from './bills.js?v=6';
+import { payrollModule } from './payroll.js?v=7';
+import { billsModule } from './bills.js?v=7';
 
 export const MODULES = [
   dashboardModule,
