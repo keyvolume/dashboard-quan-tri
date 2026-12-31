@@ -1,0 +1,11 @@
+.git
+.gitignore
+.claude
+.specify
+specs
+SPEC.md
+PLAN.md
+TASKS.md
+wrangler.jsonc
+.assetsignore
+.DS_Store

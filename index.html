@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DASHBOARD QUẢN TRỊ — KeyVolume Group</title>
+  <meta name="description" content="Hệ thống quản trị nội bộ KeyVolume Group — Lịch & Công việc, Bảng lương nhân viên, Hóa đơn & Chi phí định kỳ." />
+
+  <!-- Google Fonts: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS Play CDN (Zero-Build MVP) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+          },
+          colors: {
+            kv: {
+              bg: '#FAF5E8',
+              surface: '#FFFFFF',
+              muted: '#F3EDE0',
+              border: '#E5DEC9',
+              text: '#1F2421',
+              subtle: '#6B6559',
+              accent: '#2F5D50',
+              accentSoft: '#E7EFEA',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- KeyVolume Design Tokens & App Styles -->
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body class="font-sans bg-kv-bg text-kv-text antialiased">
+  <div id="app">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;color:#6B6559;font-size:14px;">
+      Đang khởi tạo DASHBOARD QUẢN TRỊ — KeyVolume Group...
+    </div>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="kv-toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.getElementById('app').innerHTML = `
+        <div style="max-width:560px;margin:80px auto;padding:28px;background:#FFFFFF;border:1px solid #E5DEC9;border-radius:12px;">
+          <h1 style="margin:0 0 8px;font-size:20px;color:#1F2421;">Cần mở qua HTTP server nội bộ</h1>
+          <p style="margin:0 0 12px;color:#6B6559;font-size:14px;line-height:1.6;">
+            Trình duyệt chặn nạp ES Modules khi mở trực tiếp bằng đường dẫn <code>file://</code>.
+            Hãy chạy lệnh sau trong thư mục dự án rồi mở <strong>http://localhost:8080</strong>:
+          </p>
+          <pre style="margin:0;padding:12px;background:#F3EDE0;border-radius:8px;font-size:13px;overflow-x:auto;">python3 -m http.server 8080</pre>
+        </div>
+      `;
+    }
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

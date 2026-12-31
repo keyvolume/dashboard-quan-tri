@@ -1,0 +1,116 @@
+# Data Model (Canonical): DASHBOARD QUẢN TRỊ — MVP
+
+**Feature**: `001-dashboard-quan-tri-mvp` | **Date**: `2026-12-31`
+
+Tài liệu này là nguồn chuẩn duy nhất (canonical source) cho toàn bộ thực thể, kiểu dữ liệu, ràng buộc validation, công thức tính toán và chuyển đổi trạng thái của dự án.
+
+---
+
+## 1. Entity: `BackupPayload` (Envelope lưu trữ & Xuất/Nhập JSON)
+
+Được lưu tại `localStorage["kv_dashboard_data_v1"]` và dùng trực tiếp làm định dạng file `keyvolume-dashboard-backup-YYYY-MM-DD.json`.
+
+| Field | Type | Required | Constraints / Rules |
+|---|---|---|---|
+| `BackupPayload.schemaVersion` | `string` | Có | Bắt buộc đúng bằng `"1.0.0"` trong MVP; từ chối Import nếu khác phiên bản hỗ trợ. |
+| `BackupPayload.appName` | `string` | Có | Không rỗng; mặc định `"DASHBOARD QUẢN TRỊ - KeyVolume Group"`. |
+| `BackupPayload.exportedAt` | `string` | Có | ISO-8601 datetime string (ví dụ `"2026-12-31T08:30:00.000Z"`). |
+| `BackupPayload.data` | `object` | Có | Bắt buộc có đủ 3 key là mảng: `schedules`, `payroll`, `bills`. |
+| `BackupPayload.data.schedules` | `ScheduleItem[]` | Có | Mọi phần tử phải thỏa ràng buộc `ScheduleItem`. |
+| `BackupPayload.data.payroll` | `PayrollRecord[]` | Có | Mọi phần tử phải thỏa ràng buộc `PayrollRecord`. |
+| `BackupPayload.data.bills` | `RecurringBill[]` | Có | Mọi phần tử phải thỏa ràng buộc `RecurringBill`. |
+
+---
+
+## 2. Entity: `ScheduleItem` (Lịch & Công việc)
+
+| Field | Type | Required | Constraints / Rules |
+|---|---|---|---|
+| `ScheduleItem.id` | `string` | Có | Định danh duy nhất, không rỗng (mẫu: `sch-<timestamp>-<rand>` hoặc `sch-001`). |
+| `ScheduleItem.title` | `string` | Có | Sau khi `trim()`, độ dài `1..160` ký tự. |
+| `ScheduleItem.category` | `enum` | Có | Chỉ nhận: `"teaching"` (*Lịch dạy*) \| `"task"` (*Công việc*) \| `"meeting"` (*Họp*). |
+| `ScheduleItem.date` | `string` | Có | Định dạng ngày hợp lệ ISO `"YYYY-MM-DD"`. |
+| `ScheduleItem.startTime` | `string` | Không | Rỗng `""` hoặc giờ hợp lệ `"HH:mm"` (`00:00`–`23:59`). |
+| `ScheduleItem.endTime` | `string` | Không | Rỗng `""` hoặc giờ hợp lệ `"HH:mm"`; nếu cả `startTime` và `endTime` đều có giá trị thì `endTime >= startTime`. |
+| `ScheduleItem.assignee` | `string` | Không | Độ dài tối đa `100` ký tự; mặc định `""`. |
+| `ScheduleItem.location` | `string` | Không | Độ dài tối đa `160` ký tự; mặc định `""`. |
+| `ScheduleItem.notes` | `string` | Không | Độ dài tối đa `500` ký tự; mặc định `""`. |
+| `ScheduleItem.status` | `enum` | Có | Chỉ nhận: `"pending"` (*Chưa hoàn thành*) \| `"completed"` (*Đã hoàn thành*). |
+| `ScheduleItem.completedAt` | `string \| null` | Có | `null` khi `pending`; ISO-8601 datetime khi `completed`. |
+| `ScheduleItem.createdAt` | `string` | Có | ISO-8601 datetime. |
+| `ScheduleItem.updatedAt` | `string` | Có | ISO-8601 datetime, cập nhật mỗi khi sửa/toggle. |
+
+### State Transition (`ScheduleItem.status`)
+- `pending` -> `completed`: set `completedAt = new Date().toISOString()`, `updatedAt = now`.
+- `completed` -> `pending`: set `completedAt = null`, `updatedAt = now`.
+
+---
+
+## 3. Entity: `PayrollRecord` (Bảng lương nhân viên)
+
+| Field | Type | Required | Constraints / Rules |
+|---|---|---|---|
+| `PayrollRecord.id` | `string` | Có | Định danh duy nhất, không rỗng (mẫu: `pay-<timestamp>-<rand>` hoặc `pay-001`). |
+| `PayrollRecord.month` | `string` | Có | Định dạng kỳ lương `"YYYY-MM"` (tháng `01`–`12`). |
+| `PayrollRecord.employeeCode` | `string` | Không | Độ dài tối đa `30` ký tự (ví dụ `"KV-001"`). |
+| `PayrollRecord.employeeName` | `string` | Có | Sau khi `trim()`, độ dài `1..120` ký tự. |
+| `PayrollRecord.role` | `string` | Không | Độ dài tối đa `100` ký tự (ví dụ `"Điều phối đào tạo"`). |
+| `PayrollRecord.baseSalary` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND). |
+| `PayrollRecord.allowance` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
+| `PayrollRecord.bonus` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
+| `PayrollRecord.deduction` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
+| `PayrollRecord.netSalary` | `number` | Có (derived) | Luôn tính lại bởi Store: `baseSalary + allowance + bonus - deduction` (có thể âm để cảnh báo trực quan nếu nhập nhầm khấu trừ). |
+| `PayrollRecord.status` | `enum` | Có | Chỉ nhận: `"unpaid"` (*Chưa thanh toán*) \| `"paid"` (*Đã thanh toán*). |
+| `PayrollRecord.paidAt` | `string \| null` | Có | `null` khi `unpaid`; ISO-8601 datetime khi `paid`. |
+| `PayrollRecord.notes` | `string` | Không | Độ dài tối đa `500` ký tự; mặc định `""`. |
+| `PayrollRecord.createdAt` | `string` | Có | ISO-8601 datetime. |
+| `PayrollRecord.updatedAt` | `string` | Có | ISO-8601 datetime. |
+
+### Derived Aggregates (Theo `month`)
+- `totalFund = sum(netSalary)`
+- `paidTotal = sum(netSalary where status === "paid")`, `paidCount = count(status === "paid")`
+- `unpaidTotal = sum(netSalary where status === "unpaid")`, `unpaidCount = count(status === "unpaid")`
+
+### State Transition (`PayrollRecord.status`)
+- `unpaid` -> `paid`: set `paidAt = new Date().toISOString()`, `updatedAt = now`.
+- `paid` -> `unpaid`: set `paidAt = null`, `updatedAt = now`.
+
+---
+
+## 4. Entity: `RecurringBill` (Hóa đơn & Chi phí định kỳ)
+
+| Field | Type | Required | Constraints / Rules |
+|---|---|---|---|
+| `RecurringBill.id` | `string` | Có | Định danh duy nhất, không rỗng (mẫu: `bill-<timestamp>-<rand>` hoặc `bill-001`). |
+| `RecurringBill.name` | `string` | Có | Sau khi `trim()`, độ dài `1..160` ký tự (ví dụ `"BHXH Cơ sở Hưng Phú"`). |
+| `RecurringBill.category` | `enum` | Có | Chỉ nhận: `"utilities"` (*Điện/Nước*) \| `"internet"` (*Internet*) \| `"rent"` (*Thuê văn phòng*) \| `"insurance"` (*BHXH*) \| `"tax"` (*Thuế*) \| `"other"` (*Khác*). |
+| `RecurringBill.billingMonth` | `string` | Có | Định dạng `"YYYY-MM"`. |
+| `RecurringBill.dueDate` | `string` | Có | Định dạng ngày hợp lệ ISO `"YYYY-MM-DD"`. |
+| `RecurringBill.recurrence` | `enum` | Có | Chỉ nhận: `"monthly"` (*Hàng tháng*) \| `"quarterly"` (*Hàng quý*) \| `"yearly"` (*Hàng năm*) \| `"one_time"` (*Một lần*). |
+| `RecurringBill.expectedAmount` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND). |
+| `RecurringBill.actualAmount` | `number \| null` | Có | `null` khi chưa có số thực tế, hoặc số nguyên hữu hạn `>= 0` (VND). |
+| `RecurringBill.status` | `enum` | Có | Chỉ nhận: `"unpaid"` (*Chưa đóng*) \| `"paid"` (*Đã đóng*). |
+| `RecurringBill.paidAt` | `string \| null` | Có | `null` khi `unpaid`; ISO-8601 datetime khi `paid`. |
+| `RecurringBill.provider` | `string` | Không | Độ dài tối đa `120` ký tự (ví dụ `"BHXH Quận 8"`). |
+| `RecurringBill.notes` | `string` | Không | Độ dài tối đa `500` ký tự; mặc định `""`. |
+| `RecurringBill.createdAt` | `string` | Có | ISO-8601 datetime. |
+| `RecurringBill.updatedAt` | `string` | Có | ISO-8601 datetime. |
+
+### Computed Due State (`getBillDueState(bill, todayIso, dueSoonDays = 5)`)
+- Nếu `status === "paid"`: `"paid"` (*Đã đóng*).
+- Nếu `status === "unpaid"` và `dueDate < todayIso`: `"overdue"` (*Quá hạn* — đỏ đất).
+- Nếu `status === "unpaid"` và `0 <= diffDays(dueDate, todayIso) <= dueSoonDays`: `"due_soon"` (*Sắp đến hạn* — hổ phách).
+- Còn lại (`diffDays > dueSoonDays`): `"upcoming"` (*Bình thường*).
+
+### State Transition (`RecurringBill.status`)
+- `unpaid` -> `paid`: set `paidAt = new Date().toISOString()`, nếu `actualAmount === null` thì tự gán `actualAmount = expectedAmount`, `updatedAt = now`.
+- `paid` -> `unpaid`: set `paidAt = null`, giữ nguyên `actualAmount` đã nhập (hoặc cho phép người dùng sửa lại trong form), `updatedAt = now`.
+
+---
+
+## 5. Quan hệ giữa các thực thể & KPI Tổng quan
+
+Các thực thể trong MVP độc lập theo từng phân hệ để giữ schema phẳng, dễ ánh xạ 1-1 sang 3 sheet trên Google Sheets (`Schedules`, `Payroll`, `Bills`). Trang **Tổng quan** tổng hợp trực tiếp:
+- **KPI 1 (Lịch & Công việc sắp tới)**: đếm `ScheduleItem` có `status === "pending"`; đếm phụ số mục có `date === today` hoặc `today <= date <= today + 7 ngày`.
+- **KPI 2 (Tổng quỹ lương tháng hiện tại)**: tổng `netSalary` của `PayrollRecord` có `month === currentMonth`, kèm `paidCount / totalCount`.
+- **KPI 3 (Hóa đơn định kỳ cần chú ý)**: đếm và tính tổng `expectedAmount` của `RecurringBill` có `dueState ∈ {"overdue", "due_soon"}`.
