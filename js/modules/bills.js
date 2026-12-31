@@ -6,6 +6,7 @@
  */
 import { BILL_CATEGORIES, BILL_RECURRENCES, DUE_SOON_DAYS } from '../config.js';
 import {
+  diffDays,
   escapeHtml,
   formatDateVN,
   formatDueDeltaLabel,
@@ -116,31 +117,29 @@ export const billsModule = {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="kv-label" for="bill-start">Ngày bắt đầu hợp đồng <span style="color:var(--kv-danger);">*</span></label>
+              <label class="kv-label" for="bill-start" data-start-label>Ngày bắt đầu hợp đồng <span style="color:var(--kv-danger);">*</span></label>
               <input id="bill-start" name="startDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.startDate || data.dueDate)}" required />
             </div>
-            <div>
+            <div data-end-wrap>
               <label class="kv-label" for="bill-end">Ngày kết thúc hợp đồng</label>
               <input id="bill-end" name="endDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.endDate || '')}" />
               <div class="text-[11px] mt-1" style="color: var(--kv-text-muted);">Để trống nếu không có hạn (điện, nước, BHXH...).</div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div data-dueday-wrap>
-              <label class="kv-label" for="bill-dueday">Ngày nhắc đóng mỗi kỳ (1–31)</label>
-              <input id="bill-dueday" name="dueDay" type="number" min="1" max="31" class="kv-input tabular-nums"
-                     value="${Number(data.dueDay) || Number((data.dueDate || '01').slice(8, 10)) || 1}" />
-            </div>
-            <div>
-              <label class="kv-label" for="bill-due">Hạn đóng kỳ hiện tại <span style="color:var(--kv-danger);">*</span></label>
-              <input id="bill-due" name="dueDate" type="date" class="kv-input tabular-nums" value="${escapeHtml(data.dueDate)}" required />
-            </div>
+          <div data-dueday-wrap>
+            <label class="kv-label" for="bill-dueday">Ngày nhắc đóng mỗi kỳ (1–31)</label>
+            <input id="bill-dueday" name="dueDay" type="number" min="1" max="31" class="kv-input tabular-nums"
+                   style="max-width: 180px;"
+                   value="${Number(data.dueDay) || Number((data.dueDate || '01').slice(8, 10)) || 1}" />
           </div>
 
-          <div class="rounded-lg px-3.5 py-2.5 text-xs leading-relaxed border"
+          <div class="rounded-lg px-3.5 py-3 text-xs leading-relaxed border space-y-1.5"
                style="background: var(--kv-accent-soft); border-color: rgba(47, 93, 80, 0.16); color: var(--kv-accent);"
-               data-recurrence-hint></div>
+               data-auto-cycle-box>
+            <div class="flex flex-wrap items-center justify-between gap-2" data-auto-cycle-line></div>
+            <div class="opacity-90" data-recurrence-hint></div>
+          </div>
 
           <div>
             <label class="kv-label" for="bill-amount">Số tiền thực đóng (₫) <span style="color:var(--kv-danger);">*</span></label>
@@ -174,49 +173,93 @@ export const billsModule = {
         onMount(backdrop) {
           const form = backdrop.querySelector('#bill-form');
           const errBox = backdrop.querySelector('[data-form-error]');
+          const cycleLine = backdrop.querySelector('[data-auto-cycle-line]');
           const hintBox = backdrop.querySelector('[data-recurrence-hint]');
+          const startLabel = backdrop.querySelector('[data-start-label]');
+          const endWrap = backdrop.querySelector('[data-end-wrap]');
           const dueDayWrap = backdrop.querySelector('[data-dueday-wrap]');
           const startInput = form.querySelector('#bill-start');
           const endInput = form.querySelector('#bill-end');
           const dueDayInput = form.querySelector('#bill-dueday');
-          const dueInput = form.querySelector('#bill-due');
           const recInput = form.querySelector('#bill-recurrence');
 
-          let dueTouched = isEdit;
+          const isHistoricalPaid = isEdit && existing.status === 'paid';
+          let dueDayTouched = isEdit;
 
-          const updateHint = () => {
+          const updateAutoCyclePreview = () => {
             const recurrence = recInput.value;
             const isOneTime = recurrence === 'one_time';
-            if (dueDayWrap) dueDayWrap.style.opacity = isOneTime ? '0.5' : '1';
-            if (dueDayInput) dueDayInput.disabled = isOneTime;
+            const todayIso = getTodayIso();
+
+            if (startLabel) {
+              startLabel.innerHTML = isOneTime
+                ? `Ngày đến hạn <span style="color:var(--kv-danger);">*</span>`
+                : `Ngày bắt đầu hợp đồng <span style="color:var(--kv-danger);">*</span>`;
+            }
+            if (endWrap) endWrap.classList.toggle('hidden', isOneTime);
+            if (dueDayWrap) dueDayWrap.classList.toggle('hidden', isOneTime);
+
+            const startDate = startInput.value || todayIso;
+            const endDate = isOneTime ? null : (endInput.value || null);
+            const dueDay = Number(dueDayInput.value) || Number(startDate.slice(8, 10)) || 1;
+
+            if (cycleLine) {
+              if (isHistoricalPaid) {
+                cycleLine.innerHTML = `
+                  <span class="font-semibold tabular-nums">Kỳ đã đóng: ${escapeHtml(formatDateVN(existing.dueDate))}</span>
+                  <span class="kv-badge kv-badge-success">Đã thanh toán</span>
+                `;
+              } else {
+                const { dueDate, contractExpired } = store.computeCurrentCycleDueDate({
+                  startDate,
+                  endDate,
+                  recurrence,
+                  dueDay,
+                  todayIso,
+                });
+                const delta = diffDays(dueDate, todayIso);
+                let badgeHtml = '';
+                if (contractExpired) {
+                  badgeHtml = `<span class="kv-badge kv-badge-neutral">Hợp đồng đã kết thúc</span>`;
+                } else if (delta < 0) {
+                  badgeHtml = `<span class="kv-badge kv-badge-danger">Quá hạn · ${escapeHtml(formatDueDeltaLabel(dueDate, todayIso))}</span>`;
+                } else if (delta <= DUE_SOON_DAYS) {
+                  badgeHtml = `<span class="kv-badge kv-badge-warning">Sắp đến hạn · ${escapeHtml(formatDueDeltaLabel(dueDate, todayIso))}</span>`;
+                } else {
+                  badgeHtml = `<span class="kv-badge kv-badge-info">${escapeHtml(formatDueDeltaLabel(dueDate, todayIso))}</span>`;
+                }
+                cycleLine.innerHTML = `
+                  <span class="tabular-nums">Hôm nay <strong>${escapeHtml(formatDateVN(todayIso))}</strong> → Kỳ hiện tại (tự tính): <strong>${escapeHtml(formatDateVN(dueDate))}</strong></span>
+                  ${badgeHtml}
+                `;
+              }
+            }
+
             if (hintBox) {
-              hintBox.textContent = formatRecurrenceSummary({
-                recurrence,
-                dueDay: dueDayInput.value,
-                startDate: startInput.value,
-                endDate: endInput.value || null,
-              });
+              hintBox.textContent = isHistoricalPaid
+                ? 'Bản ghi lịch sử đã thanh toán — giữ nguyên hạn đóng cũ của kỳ này.'
+                : formatRecurrenceSummary({
+                    recurrence,
+                    dueDay,
+                    startDate,
+                    endDate,
+                  });
             }
           };
 
           startInput?.addEventListener('change', () => {
-            if (!dueTouched && startInput.value) {
-              dueInput.value = startInput.value;
+            if (!dueDayTouched && startInput.value) {
               dueDayInput.value = String(Number(startInput.value.slice(8, 10)) || 1);
             }
-            updateHint();
+            updateAutoCyclePreview();
           });
-          dueInput?.addEventListener('change', () => {
-            dueTouched = true;
-            if (!isEdit && dueInput.value) {
-              dueDayInput.value = String(Number(dueInput.value.slice(8, 10)) || 1);
-            }
-            updateHint();
+          dueDayInput?.addEventListener('input', () => {
+            dueDayTouched = true;
+            updateAutoCyclePreview();
           });
-          endInput?.addEventListener('change', updateHint);
-          dueDayInput?.addEventListener('input', updateHint);
-          recInput?.addEventListener('change', updateHint);
-          updateHint();
+          endInput?.addEventListener('change', updateAutoCyclePreview);
+          recInput?.addEventListener('change', updateAutoCyclePreview);
+          updateAutoCyclePreview();
 
           form?.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -229,14 +272,24 @@ export const billsModule = {
               }
               return;
             }
-            const dueDate = String(fd.get('dueDate') || '');
-            const startDate = String(fd.get('startDate') || '') || dueDate;
-            const endDate = String(fd.get('endDate') || '').trim() || null;
+            const todayIso = getTodayIso();
             const recurrence = String(fd.get('recurrence') || 'monthly');
-            const dueDay =
-              recurrence === 'one_time'
-                ? Number((dueDate || '2026-01-01').slice(8, 10)) || 1
-                : Number(fd.get('dueDay') || (dueDate || '2026-01-01').slice(8, 10) || 1);
+            const isOneTime = recurrence === 'one_time';
+            const startDate = String(fd.get('startDate') || '') || todayIso;
+            const endDate = isOneTime ? null : (String(fd.get('endDate') || '').trim() || null);
+            const dueDay = isOneTime
+              ? Number(startDate.slice(8, 10)) || 1
+              : Number(fd.get('dueDay') || startDate.slice(8, 10) || 1);
+
+            const dueDate = isHistoricalPaid
+              ? existing.dueDate
+              : store.computeCurrentCycleDueDate({
+                  startDate,
+                  endDate,
+                  recurrence,
+                  dueDay,
+                  todayIso,
+                }).dueDate;
 
             const payload = {
               name: String(fd.get('name') || '').trim(),
@@ -246,7 +299,7 @@ export const billsModule = {
               endDate,
               dueDay,
               dueDate,
-              billingMonth: dueDate ? dueDate.slice(0, 7) : '',
+              billingMonth: dueDate.slice(0, 7),
               amount: Number(rawAmount),
               provider: String(fd.get('provider') || '').trim(),
               notes: String(fd.get('notes') || '').trim(),
@@ -255,10 +308,10 @@ export const billsModule = {
             try {
               if (isEdit) {
                 await store.updateBill(existing.id, payload);
-                showToast('Đã cập nhật hóa đơn định kỳ.', 'success');
+                showToast(`Đã cập nhật hóa đơn — Hạn kỳ hiện tại: ${formatDateVN(dueDate)}.`, 'success');
               } else {
                 await store.addBill(payload);
-                showToast('Đã thêm hóa đơn định kỳ mới.', 'success');
+                showToast(`Đã thêm hóa đơn — Hệ thống tự nhắc kỳ ${formatDateVN(dueDate)}.`, 'success');
               }
               closeModal();
             } catch (err) {

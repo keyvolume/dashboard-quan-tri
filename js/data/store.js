@@ -12,14 +12,14 @@ import {
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
 import { createGoogleSheetsAdapter } from './adapters/googleSheetsAdapter.js';
 import { assertStorageAdapter } from './adapters/storageAdapter.js';
-import { createSeedPayload } from './seed.js?v=2';
+import { createSeedPayload } from './seed.js?v=3';
 import {
   computeNetSalary,
   validateBackupPayload,
   validateBillRecord,
   validatePayrollRecord,
   validateScheduleItem,
-} from './validators.js?v=2';
+} from './validators.js?v=3';
 import {
   diffDays,
   getBillDueState,
@@ -71,6 +71,100 @@ export function computeNextDueDate(currentDueDate, recurrence, dueDay) {
   const nextDay = Math.min(targetDay, daysInNextMonth);
 
   return `${nextYear}-${pad2(nextMonthIdx + 1)}-${pad2(nextDay)}`;
+}
+
+function makeClampedDate(year, monthIdx, dueDay) {
+  const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+  return `${year}-${pad2(monthIdx + 1)}-${pad2(Math.min(dueDay, daysInMonth))}`;
+}
+
+/**
+ * Tự động suy ra Hạn đóng kỳ hiện tại dựa trên ngày hôm nay + thông số hợp đồng.
+ * @returns {{ dueDate: string, contractExpired: boolean }}
+ */
+export function computeCurrentCycleDueDate({
+  startDate,
+  endDate = null,
+  recurrence = 'monthly',
+  dueDay,
+  todayIso = getTodayIso(),
+} = {}) {
+  const safeToday = /^\d{4}-\d{2}-\d{2}$/.test(todayIso) ? todayIso : getTodayIso();
+  const safeStart = /^\d{4}-\d{2}-\d{2}$/.test(startDate || '') ? startDate : safeToday;
+  const safeEnd = /^\d{4}-\d{2}-\d{2}$/.test(endDate || '') ? endDate : null;
+
+  if (recurrence === 'one_time') {
+    return { dueDate: safeStart, contractExpired: false };
+  }
+
+  const parsedDueDay = Number(dueDay);
+  const targetDay =
+    Number.isInteger(parsedDueDay) && parsedDueDay >= 1 && parsedDueDay <= 31
+      ? parsedDueDay
+      : Number(safeStart.slice(8, 10));
+
+  // 1. Mốc đầu tiên >= safeStart khớp targetDay
+  const [sy, sm] = safeStart.split('-').map(Number);
+  let firstDue = makeClampedDate(sy, sm - 1, targetDay);
+  if (firstDue < safeStart) {
+    firstDue = computeNextDueDate(firstDue, recurrence, targetDay);
+  }
+
+  // 2. Hợp đồng chưa tới kỳ đóng đầu tiên
+  if (!firstDue || firstDue > safeToday) {
+    return { dueDate: firstDue || safeStart, contractExpired: false };
+  }
+
+  // 3. Hợp đồng đã hết hạn -> lấy mốc cuối cùng <= safeEnd
+  if (safeEnd && safeToday > safeEnd) {
+    let cursor = firstDue;
+    let lastValid = firstDue;
+    for (let i = 0; i < 600; i += 1) {
+      const next = computeNextDueDate(cursor, recurrence, targetDay);
+      if (!next || next > safeEnd) break;
+      lastValid = next;
+      cursor = next;
+    }
+    return { dueDate: lastValid, contractExpired: true };
+  }
+
+  // 4. Hợp đồng đang hiệu lực
+  if (recurrence === 'monthly') {
+    const [ty, tm] = safeToday.split('-').map(Number);
+    let candidate = makeClampedDate(ty, tm - 1, targetDay);
+    if (candidate < firstDue) {
+      candidate = firstDue;
+    }
+    if (safeEnd && candidate > safeEnd) {
+      let cursor = firstDue;
+      let lastValid = firstDue;
+      for (let i = 0; i < 600; i += 1) {
+        const next = computeNextDueDate(cursor, recurrence, targetDay);
+        if (!next || next > safeEnd) break;
+        lastValid = next;
+        cursor = next;
+      }
+      return { dueDate: lastValid, contractExpired: false };
+    }
+    return { dueDate: candidate, contractExpired: false };
+  }
+
+  // quarterly / yearly: duyệt tìm mốc <= todayIso (ưu tiên mốc cùng tháng với todayIso nếu sắp tới)
+  const todayMonth = safeToday.slice(0, 7);
+  let cursor = firstDue;
+  for (let i = 0; i < 600; i += 1) {
+    const next = computeNextDueDate(cursor, recurrence, targetDay);
+    if (!next || (safeEnd && next > safeEnd)) break;
+    if (next <= safeToday) {
+      cursor = next;
+      continue;
+    }
+    if (next.slice(0, 7) === todayMonth) {
+      return { dueDate: next, contractExpired: false };
+    }
+    break;
+  }
+  return { dueDate: cursor, contractExpired: false };
 }
 
 function resolveDefaultAdapter() {
@@ -479,14 +573,24 @@ export function createStore(customAdapter) {
     const nowIso = new Date().toISOString();
     const id = generateId('bill');
     const status = input.status || 'unpaid';
-    const dueDate = input.dueDate || input.startDate || getTodayIso();
-    const startDate = input.startDate || dueDate;
+    const recurrence = input.recurrence || 'monthly';
+    const startDate = input.startDate || input.dueDate || getTodayIso();
+    const endDate = input.endDate || null;
     const dueDay =
       input.dueDay !== undefined && input.dueDay !== '' && input.dueDay !== null
         ? Number(input.dueDay)
-        : /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
-          ? Number(dueDate.slice(8, 10))
+        : /^\d{4}-\d{2}-\d{2}$/.test(startDate)
+          ? Number(startDate.slice(8, 10))
           : 1;
+    let dueDate = input.dueDate;
+    if (!dueDate || input.autoDueDate === true) {
+      dueDate = computeCurrentCycleDueDate({
+        startDate,
+        endDate,
+        recurrence,
+        dueDay,
+      }).dueDate;
+    }
     const billingMonth = input.billingMonth || (/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ? dueDate.slice(0, 7) : getCurrentMonth());
 
     const candidate = {
@@ -495,9 +599,10 @@ export function createStore(customAdapter) {
       seriesId: input.seriesId || id,
       billingMonth,
       startDate,
-      endDate: input.endDate || null,
+      endDate,
       dueDay,
       dueDate,
+      recurrence,
       status,
       paidAt: status === 'paid' ? nowIso : null,
       createdAt: nowIso,
@@ -745,6 +850,7 @@ export function createStore(customAdapter) {
     togglePayrollStatus,
     listBills,
     getBillsSummary,
+    computeCurrentCycleDueDate,
     addBill,
     updateBill,
     deleteBill,
