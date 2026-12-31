@@ -46,25 +46,29 @@ Tài liệu này là nguồn chuẩn duy nhất (canonical source) cho toàn b�
 
 ---
 
-## 3. Entity: `PayrollRecord` (Bảng lương nhân viên)
+## 3. Entity: `PayrollRecord` (Bảng lương & Phiếu lương Keyvolume Group)
 
 | Field | Type | Required | Constraints / Rules |
 |---|---|---|---|
-| `PayrollRecord.id` | `string` | Có | Định danh duy nhất, không rỗng (mẫu: `pay-<timestamp>-<rand>` hoặc `pay-001`). |
-| `PayrollRecord.month` | `string` | Có | Định dạng kỳ lương `"YYYY-MM"` (tháng `01`–`12`). |
-| `PayrollRecord.employeeCode` | `string` | Không | Độ dài tối đa `30` ký tự (ví dụ `"KV-001"`). |
-| `PayrollRecord.employeeName` | `string` | Có | Sau khi `trim()`, độ dài `1..120` ký tự. |
-| `PayrollRecord.role` | `string` | Không | Độ dài tối đa `100` ký tự (ví dụ `"Điều phối đào tạo"`). |
-| `PayrollRecord.baseSalary` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND). |
-| `PayrollRecord.allowance` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
-| `PayrollRecord.bonus` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
-| `PayrollRecord.deduction` | `number` | Có | Số nguyên hữu hạn `>= 0` (đơn vị VND); mặc định `0`. |
-| `PayrollRecord.netSalary` | `number` | Có (derived) | Luôn tính lại bởi Store: `baseSalary + allowance + bonus - deduction` (có thể âm để cảnh báo trực quan nếu nhập nhầm khấu trừ). |
-| `PayrollRecord.status` | `enum` | Có | Chỉ nhận: `"unpaid"` (*Chưa thanh toán*) \| `"paid"` (*Đã thanh toán*). |
+| `PayrollRecord.id` | `string` | Có | Định danh duy nhất, không rỗng. |
+| `PayrollRecord.month` | `string` | Có | Định dạng kỳ lương `"YYYY-MM"`. |
+| `PayrollRecord.employeeCode` | `string` | Không | Tối đa `30` ký tự (ví dụ `"NV01"`). |
+| `PayrollRecord.employeeName` | `string` | Có | `1..120` ký tự. |
+| `PayrollRecord.role` | `string` | Không | Tối đa `100` ký tự (ví dụ `"Phó giám đốc"`). |
+| `PayrollRecord.department` | `string` | Không | Tối đa `100` ký tự (ví dụ `"Ban giám đốc"`). |
+| `PayrollRecord.paymentDate` | `string` | Không | Rỗng hoặc ISO `"YYYY-MM-DD"`. |
+| `PayrollRecord.preparedBy` | `string` | Không | Người lập phiếu, tối đa `100` ký tự. |
+| `PayrollRecord.baseSalary` | `number` | Có | Lương cơ bản, số nguyên VND `>= 0`. |
+| `PayrollRecord.mealAllowance` / `fuelAllowance` | `number` | Có | Phụ cấp ăn trưa / xăng xe (`>= 0`). *(Tương thích ngược đọc từ `allowance` cũ).* |
+| `PayrollRecord.overtimePay` / `attendanceBonus` / `revenueBonus` | `number` | Có | Tăng ca / Thưởng chuyên cần / Doanh thu công ty + % (`>= 0`). *(Tương thích ngược đọc từ `bonus` cũ).* |
+| `PayrollRecord.revenueBonusLabel` | `string` | Không | Nhãn dòng doanh thu (mặc định `"Doanh thu công ty + %"`). |
+| `PayrollRecord.bhxh` / `bhyt` / `bhtn` / `bhtnld` | `number` | Có | Các khoản bảo hiểm (`>= 0`). |
+| `PayrollRecord.companyCoversInsurance` | `boolean` | Có | Mặc định `true`: Công ty hỗ trợ bảo hiểm (không trừ vào thực nhận). |
+| `PayrollRecord.pitTax` / `otherDeduction` | `number` | Có | Thuế TNCN / Khấu trừ khác (`>= 0`). *(Tương thích ngược đọc từ `deduction` cũ).* |
+| `PayrollRecord.grossIncome` / `insuranceTotal` / `deduction` / `netSalary` | `number` | Derived | Store tự tính: `grossIncome = baseSalary + meal + fuel + ot + attendance + revenue`; `deduction = (companyCoversInsurance ? 0 : insuranceTotal) + pitTax + otherDeduction`; `netSalary = grossIncome - deduction`. |
+| `PayrollRecord.status` | `enum` | Có | `"unpaid"` \| `"paid"`. |
 | `PayrollRecord.paidAt` | `string \| null` | Có | `null` khi `unpaid`; ISO-8601 datetime khi `paid`. |
-| `PayrollRecord.notes` | `string` | Không | Độ dài tối đa `500` ký tự; mặc định `""`. |
-| `PayrollRecord.createdAt` | `string` | Có | ISO-8601 datetime. |
-| `PayrollRecord.updatedAt` | `string` | Có | ISO-8601 datetime. |
+| `PayrollRecord.notes` | `string` | Không | Tối đa `500` ký tự (kèm các ghi chú từng khoản mục `*Note`). |
 
 ### Derived Aggregates (Theo `month`)
 - `totalFund = sum(netSalary)`

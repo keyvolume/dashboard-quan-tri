@@ -186,31 +186,49 @@ Với tư cách là quản trị viên, tôi muốn xuất toàn bộ dữ liệ
 - `status`: enum `"pending" | "completed"`.
 - `completedAt`: ISO datetime string hoặc `null`.
 
-#### 3. Module Bảng lương nhân viên (`payroll[]` — `PayrollRecord`)
+#### 3. Module Bảng lương & Phiếu lương nhân viên (`payroll[]` — `PayrollRecord`)
 ```json
 {
   "id": "pay-001",
-  "month": "2026-12",
-  "employeeCode": "KV-001",
-  "employeeName": "Nguyễn Minh Anh",
-  "role": "Điều phối đào tạo",
-  "baseSalary": 12000000,
-  "allowance": 1500000,
-  "bonus": 1000000,
-  "deduction": 500000,
-  "netSalary": 14000000,
+  "month": "2026-11",
+  "employeeCode": "NV01",
+  "employeeName": "Nguyễn Ngọc Thiên Thanh",
+  "role": "Phó giám đốc",
+  "department": "Ban giám đốc",
+  "paymentDate": "2026-11-05",
+  "preparedBy": "Bùi Trọng Đức",
+  "baseSalary": 15000000,
+  "mealAllowance": 900000,
+  "fuelAllowance": 0,
+  "overtimePay": 2000000,
+  "attendanceBonus": 0,
+  "revenueBonus": 3900000,
+  "revenueBonusLabel": "Doanh thu công ty + 5%",
+  "bhxh": 3750000,
+  "bhyt": 675000,
+  "bhtn": 300000,
+  "bhtnld": 75000,
+  "companyCoversInsurance": true,
+  "pitTax": 0,
+  "otherDeduction": 0,
+  "allowance": 900000,
+  "bonus": 5900000,
+  "grossIncome": 21800000,
+  "insuranceTotal": 4800000,
+  "deduction": 0,
+  "netSalary": 21800000,
   "status": "unpaid",
   "paidAt": null,
-  "notes": "Thưởng KPI tuyển sinh tháng 12",
+  "notes": "",
   "createdAt": "2026-12-31T08:00:00.000Z",
   "updatedAt": "2026-12-31T08:00:00.000Z"
 }
 ```
 - `month`: định dạng `"YYYY-MM"`.
-- `baseSalary`, `allowance`, `bonus`, `deduction`: số nguyên VND `>= 0`.
-- `netSalary`: luôn tính lại bởi store theo công thức `baseSalary + allowance + bonus - deduction`.
-- `status`: enum `"unpaid" | "paid"`.
-- `paidAt`: ISO datetime string hoặc `null`.
+- Tương thích ngược với bản ghi cũ chỉ có `baseSalary`, `allowance`, `bonus`, `deduction`.
+- `grossIncome`, `insuranceTotal`, `deduction`, `netSalary` luôn được tính lại tự động bởi store theo `companyCoversInsurance`.
+- Hỗ trợ xem & in **Phiếu lương nhân viên văn phòng — CÔNG TY TNHH Keyvolume Group** trực tiếp qua `window.print()`.
+- `status`: enum `"unpaid" | "paid"`; `paidAt`: ISO datetime string hoặc `null`.
 
 #### 4. Module Hóa đơn & Chi phí định kỳ (`bills[]` — `RecurringBill`)
 ```json

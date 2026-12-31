@@ -28,8 +28,9 @@ export function openModal({ title, bodyHtml, footerHtml = '', size = 'md', onMou
   backdrop.className = 'kv-modal-backdrop';
   backdrop.setAttribute('role', 'dialog');
   backdrop.setAttribute('aria-modal', 'true');
+  const sizeClass = size === 'sm' ? 'is-sm' : size === 'lg' ? 'is-lg' : '';
   backdrop.innerHTML = `
-    <div class="kv-modal-panel ${size === 'sm' ? 'is-sm' : ''}">
+    <div class="kv-modal-panel ${sizeClass}">
       <div class="flex items-center justify-between gap-3 px-5 py-4 border-b" style="border-color: var(--kv-border);">
         <h2 class="text-base font-semibold m-0" style="color: var(--kv-text);">${escapeHtml(title || '')}</h2>
         <button type="button" class="kv-btn-icon" data-modal-close aria-label="Đóng hộp thoại">

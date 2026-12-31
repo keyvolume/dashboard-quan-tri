@@ -12,14 +12,14 @@ import {
 import { createLocalStorageAdapter } from './adapters/localStorageAdapter.js';
 import { createGoogleSheetsAdapter } from './adapters/googleSheetsAdapter.js';
 import { assertStorageAdapter } from './adapters/storageAdapter.js';
-import { createSeedPayload } from './seed.js?v=5';
+import { createSeedPayload } from './seed.js?v=6';
 import {
   computeNetSalary,
   validateBackupPayload,
   validateBillRecord,
   validatePayrollRecord,
   validateScheduleItem,
-} from './validators.js?v=5';
+} from './validators.js?v=6';
 import {
   diffDays,
   getBillDueState,
@@ -387,7 +387,7 @@ export function createStore(customAdapter) {
         if (month && item.month !== month) return false;
         if (status && status !== 'all' && item.status !== status) return false;
         if (q) {
-          const hay = normalizeSearchText(`${item.employeeCode} ${item.employeeName} ${item.role} ${item.notes}`);
+          const hay = normalizeSearchText(`${item.employeeCode} ${item.employeeName} ${item.role} ${item.department || ''} ${item.notes}`);
           if (!hay.includes(q)) return false;
         }
         return true;

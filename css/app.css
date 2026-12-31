@@ -542,9 +542,63 @@ body {
   max-width: 440px;
 }
 
+.kv-modal-panel.is-lg {
+  max-width: 760px;
+}
+
 .kv-modal-body {
   overflow-y: auto;
   padding: 20px;
+}
+
+/* Payslip Printable Layout */
+.kv-payslip-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.kv-payslip-table th,
+.kv-payslip-table td {
+  border: 1px solid #C9C1AD;
+  padding: 7px 10px;
+}
+
+.kv-payslip-table th {
+  background-color: var(--kv-surface-muted);
+  font-weight: 600;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .kv-payslip-printable,
+  .kv-payslip-printable * {
+    visibility: visible;
+  }
+  .kv-payslip-printable {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 20px 28px;
+    background: #FFFFFF !important;
+    color: #1F2421 !important;
+  }
+  .kv-modal-backdrop {
+    background: transparent !important;
+    padding: 0 !important;
+  }
+  .kv-modal-panel {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: none !important;
+    max-height: none !important;
+  }
+  .kv-no-print {
+    display: none !important;
+  }
 }
 
 /* Toasts */

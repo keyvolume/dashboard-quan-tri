@@ -43,13 +43,51 @@ function parseNonNegativeInt(value, label, errors, { allowNull = false, defaultV
   return num;
 }
 
+export function computePayrollTotals(record) {
+  const baseSalary = Number(record.baseSalary) || 0;
+  const mealAllowance =
+    record.mealAllowance !== undefined
+      ? Number(record.mealAllowance) || 0
+      : Number(record.allowance) || 0;
+  const fuelAllowance = Number(record.fuelAllowance) || 0;
+  const overtimePay = Number(record.overtimePay) || 0;
+  const attendanceBonus =
+    record.attendanceBonus !== undefined
+      ? Number(record.attendanceBonus) || 0
+      : Number(record.bonus) || 0;
+  const revenueBonus = Number(record.revenueBonus) || 0;
+
+  const bhxh = Number(record.bhxh) || 0;
+  const bhyt = Number(record.bhyt) || 0;
+  const bhtn = Number(record.bhtn) || 0;
+  const bhtnld = Number(record.bhtnld) || 0;
+  const companyCoversInsurance = record.companyCoversInsurance !== false;
+  const pitTax = Number(record.pitTax) || 0;
+  const otherDeduction =
+    record.otherDeduction !== undefined
+      ? Number(record.otherDeduction) || 0
+      : Number(record.deduction) || 0;
+
+  const allowance = mealAllowance + fuelAllowance;
+  const bonus = overtimePay + attendanceBonus + revenueBonus;
+  const grossIncome = baseSalary + allowance + bonus;
+  const insuranceTotal = bhxh + bhyt + bhtn + bhtnld;
+  const totalDeduction = (companyCoversInsurance ? 0 : insuranceTotal) + pitTax + otherDeduction;
+  const netSalary = grossIncome - totalDeduction;
+
+  return {
+    allowance,
+    bonus,
+    grossIncome,
+    insuranceTotal,
+    totalDeduction,
+    deduction: totalDeduction,
+    netSalary,
+  };
+}
+
 export function computeNetSalary(record) {
-  return (
-    (Number(record.baseSalary) || 0) +
-    (Number(record.allowance) || 0) +
-    (Number(record.bonus) || 0) -
-    (Number(record.deduction) || 0)
-  );
+  return computePayrollTotals(record).netSalary;
 }
 
 /**
@@ -141,7 +179,8 @@ export function validateScheduleItem(raw, { requireId = true } = {}) {
 }
 
 /**
- * Validate & chuẩn hóa một PayrollRecord
+ * Validate & chuẩn hóa một PayrollRecord (khớp mẫu Phiếu lương Keyvolume Group)
+ * Tương thích ngược với bản ghi cũ (allowance/bonus/deduction).
  */
 export function validatePayrollRecord(raw, { requireId = true } = {}) {
   const errors = [];
@@ -168,10 +207,48 @@ export function validatePayrollRecord(raw, { requireId = true } = {}) {
   const role = normalizeString(raw.role);
   if (role.length > 100) errors.push('Chức vụ tối đa 100 ký tự.');
 
-  const baseSalary = parseNonNegativeInt(raw.baseSalary, 'Lương cứng', errors);
-  const allowance = parseNonNegativeInt(raw.allowance, 'Phụ cấp', errors);
-  const bonus = parseNonNegativeInt(raw.bonus, 'Thưởng', errors);
-  const deduction = parseNonNegativeInt(raw.deduction, 'Khấu trừ', errors);
+  const department = normalizeString(raw.department);
+  if (department.length > 100) errors.push('Phòng ban tối đa 100 ký tự.');
+
+  const paymentDate = normalizeString(raw.paymentDate);
+  if (paymentDate && !isValidIsoDate(paymentDate)) {
+    errors.push('Ngày thanh toán phải đúng định dạng YYYY-MM-DD.');
+  }
+
+  const preparedBy = normalizeString(raw.preparedBy);
+  if (preparedBy.length > 100) errors.push('Người lập phiếu tối đa 100 ký tự.');
+
+  // Thu nhập chi tiết (tương thích ngược: fallback từ allowance / bonus cũ)
+  const baseSalary = parseNonNegativeInt(raw.baseSalary, 'Lương cơ bản', errors);
+  const mealAllowanceSource = raw.mealAllowance !== undefined ? raw.mealAllowance : raw.allowance;
+  const mealAllowance = parseNonNegativeInt(mealAllowanceSource, 'Phụ cấp ăn trưa', errors);
+  const fuelAllowance = parseNonNegativeInt(raw.fuelAllowance, 'Phụ cấp xăng xe', errors);
+  const overtimePay = parseNonNegativeInt(raw.overtimePay, 'Tăng ca', errors);
+  const attendanceBonusSource = raw.attendanceBonus !== undefined ? raw.attendanceBonus : raw.bonus;
+  const attendanceBonus = parseNonNegativeInt(attendanceBonusSource, 'Thưởng chuyên cần', errors);
+  const revenueBonus = parseNonNegativeInt(raw.revenueBonus, 'Doanh thu công ty (+ %)', errors);
+  const revenueBonusLabel = normalizeString(raw.revenueBonusLabel) || 'Doanh thu công ty + %';
+  if (revenueBonusLabel.length > 80) errors.push('Nhãn doanh thu tối đa 80 ký tự.');
+
+  // Khấu trừ & Bảo hiểm (tương thích ngược: fallback từ deduction cũ)
+  const bhxh = parseNonNegativeInt(raw.bhxh, 'BHXH', errors);
+  const bhyt = parseNonNegativeInt(raw.bhyt, 'BHYT', errors);
+  const bhtn = parseNonNegativeInt(raw.bhtn, 'BHTN', errors);
+  const bhtnld = parseNonNegativeInt(raw.bhtnld, 'BHTNLĐ', errors);
+  const companyCoversInsurance = raw.companyCoversInsurance === undefined ? true : Boolean(raw.companyCoversInsurance);
+  const pitTax = parseNonNegativeInt(raw.pitTax, 'Thuế TNCN', errors);
+  const otherDeductionSource = raw.otherDeduction !== undefined ? raw.otherDeduction : raw.deduction;
+  const otherDeduction = parseNonNegativeInt(otherDeductionSource, 'Khấu trừ khác', errors);
+
+  // Ghi chú từng khoản mục (giữ phẳng để tương thích 1-1 Google Sheets)
+  const baseSalaryNote = normalizeString(raw.baseSalaryNote);
+  const mealAllowanceNote = normalizeString(raw.mealAllowanceNote);
+  const fuelAllowanceNote = normalizeString(raw.fuelAllowanceNote);
+  const overtimePayNote = normalizeString(raw.overtimePayNote);
+  const attendanceBonusNote = normalizeString(raw.attendanceBonusNote);
+  const revenueBonusNote = normalizeString(raw.revenueBonusNote);
+  const notes = normalizeString(raw.notes);
+  if (notes.length > 500) errors.push('Ghi chú tối đa 500 ký tự.');
 
   const status = normalizeString(raw.status || 'unpaid');
   if (!PAYROLL_STATUS_SET.has(status)) {
@@ -185,9 +262,6 @@ export function validatePayrollRecord(raw, { requireId = true } = {}) {
     errors.push('paidAt không phải thời gian ISO hợp lệ.');
   }
 
-  const notes = normalizeString(raw.notes);
-  if (notes.length > 500) errors.push('Ghi chú tối đa 500 ký tự.');
-
   const nowIso = new Date().toISOString();
   const createdAt = raw.createdAt === undefined ? nowIso : raw.createdAt;
   const updatedAt = raw.updatedAt === undefined ? nowIso : raw.updatedAt;
@@ -195,7 +269,21 @@ export function validatePayrollRecord(raw, { requireId = true } = {}) {
     errors.push('createdAt / updatedAt phải là thời gian ISO hợp lệ.');
   }
 
-  const netSalary = computeNetSalary({ baseSalary, allowance, bonus, deduction });
+  const totals = computePayrollTotals({
+    baseSalary,
+    mealAllowance,
+    fuelAllowance,
+    overtimePay,
+    attendanceBonus,
+    revenueBonus,
+    bhxh,
+    bhyt,
+    bhtn,
+    bhtnld,
+    companyCoversInsurance,
+    pitTax,
+    otherDeduction,
+  });
 
   return {
     valid: errors.length === 0,
@@ -206,11 +294,35 @@ export function validatePayrollRecord(raw, { requireId = true } = {}) {
       employeeCode,
       employeeName,
       role,
+      department,
+      paymentDate,
+      preparedBy,
       baseSalary,
-      allowance,
-      bonus,
-      deduction,
-      netSalary,
+      mealAllowance,
+      fuelAllowance,
+      overtimePay,
+      attendanceBonus,
+      revenueBonus,
+      revenueBonusLabel,
+      baseSalaryNote,
+      mealAllowanceNote,
+      fuelAllowanceNote,
+      overtimePayNote,
+      attendanceBonusNote,
+      revenueBonusNote,
+      bhxh,
+      bhyt,
+      bhtn,
+      bhtnld,
+      companyCoversInsurance,
+      pitTax,
+      otherDeduction,
+      allowance: totals.allowance,
+      bonus: totals.bonus,
+      grossIncome: totals.grossIncome,
+      insuranceTotal: totals.insuranceTotal,
+      deduction: totals.totalDeduction,
+      netSalary: totals.netSalary,
       status,
       paidAt,
       notes,
