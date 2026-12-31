@@ -3560,6 +3560,7 @@
       //       Undo/Redo, localStorage auto-save, JSON export/import)
       // ============================================================
       const STORAGE_KEY = 'keyvolume_flowchart_v1';
+      const TEMPLATE_STORAGE_KEY = 'keyvolume_flowchart_template_v1';
       const COLOR_PALETTE = ['#1A1A1A', '#FFFFFF', '#0F766E', '#813F3D', '#D99B38', '#64748B'];
       const FONT_CSS_MAP = {
         'Be Vietnam Pro': '"Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -3710,6 +3711,60 @@
         return type === 'rect' || type === 'square' || type === 'roundRect' || type === 'ellipse';
       }
 
+      function updateHistoryButtons() {
+        if (fUI.btnUndo) fUI.btnUndo.disabled = history.past.length === 0;
+        if (fUI.btnRedo) fUI.btnRedo.disabled = history.future.length === 0;
+      }
+
+      function pushHistory() {
+        history.past.push({
+          items: cloneItems(board.items),
+          showDemoCharts: state.showDemoCharts,
+        });
+        if (history.past.length > history.max) {
+          history.past.shift();
+        }
+        history.future.length = 0;
+        updateHistoryButtons();
+      }
+
+      function applyHistorySnapshot(snap) {
+        if (!snap) return;
+        commitInlineEditor(false);
+        board.items = cloneItems(snap.items || []);
+        board.selectedId = null;
+        if (typeof snap.showDemoCharts === 'boolean') {
+          state.showDemoCharts = snap.showDemoCharts;
+        }
+        closeColorPopover();
+        updateLessonHeader();
+        saveToLocalStorage(true);
+        updateHistoryButtons();
+        updateContextBar();
+        updateHUD();
+        requestRender();
+      }
+
+      function undo() {
+        if (history.past.length === 0) return;
+        history.future.push({
+          items: cloneItems(board.items),
+          showDemoCharts: state.showDemoCharts,
+        });
+        const prev = history.past.pop();
+        applyHistorySnapshot(prev);
+      }
+
+      function redo() {
+        if (history.future.length === 0) return;
+        history.past.push({
+          items: cloneItems(board.items),
+          showDemoCharts: state.showDemoCharts,
+        });
+        const next = history.future.pop();
+        applyHistorySnapshot(next);
+      }
+
       // === Toast Notification ===
       let toastTimer = null;
       function showToast(msg, duration = 2600) {
@@ -3780,6 +3835,30 @@
         });
       }
 
+      async function getSavedTemplate() {
+        const tpl = await idbGet(IDB_TEMPLATE_KEY);
+        if (tpl && Array.isArray(tpl.items)) return tpl;
+        try {
+          const raw = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed && Array.isArray(parsed.items) ? parsed : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function setSavedTemplate(payload) {
+        const ok = await idbSet(IDB_TEMPLATE_KEY, payload);
+        if (ok) return true;
+        try {
+          localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(payload));
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
       function buildLessonPayload(itemsToSave) {
         return {
           app: 'KeyVolume Infinite Board',
@@ -3795,12 +3874,14 @@
       let saveTimer = null;
       function saveToLocalStorage(immediate) {
         clearTimeout(saveTimer);
+        saveTimer = null;
         const runSave = async () => {
+          saveTimer = null;
           const payload = buildLessonPayload(board.items);
           const ok = await idbSet(IDB_AUTOSAVE_KEY, payload);
           if (!ok) {
             try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, showDemoCharts: state.showDemoCharts, items: board.items }));
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
             } catch (_) {}
           }
         };
@@ -3808,8 +3889,12 @@
         else saveTimer = setTimeout(runSave, 220);
       }
 
+      window.addEventListener('pagehide', () => {
+        if (saveTimer) saveToLocalStorage(true);
+      });
+
       async function refreshTemplateMenuState() {
-        const tpl = await idbGet(IDB_TEMPLATE_KEY);
+        const tpl = await getSavedTemplate();
         const hasTpl = Boolean(tpl && Array.isArray(tpl.items));
         fUI.menuFromTemplate.disabled = !hasTpl;
         if (hasTpl) {
@@ -3820,31 +3905,43 @@
         }
       }
 
+      function applyLoadedLesson(saved) {
+        board.items = saved.items;
+        if (typeof saved.showDemoCharts === 'boolean') state.showDemoCharts = saved.showDemoCharts;
+        if (saved.settings) {
+          if (typeof saved.settings.camSpeed === 'number') {
+            state.settings.camSpeed = saved.settings.camSpeed;
+            ui.settingCamSpeed.value = String(saved.settings.camSpeed);
+          }
+          if (typeof saved.settings.allowFarDip === 'boolean') {
+            state.settings.allowFarDip = saved.settings.allowFarDip;
+            ui.settingDipToggle.checked = saved.settings.allowFarDip;
+          }
+        }
+        if (!state.showDemoCharts) {
+          if (saved.camera && typeof saved.camera.zoom === 'number') {
+            state.camX = saved.camera.x;
+            state.camY = saved.camera.y;
+            state.zoom = clampZoom(saved.camera.zoom);
+            syncTargetsToCurrent();
+          }
+          state.customViewTitle = board.items.length ? 'Bài giảng tự do' : 'Bảng trống';
+          state.customViewSubtitle = board.items.length
+            ? `${board.items.length} đối tượng · Tự động lưu`
+            : 'Kéo-thả ảnh, CSV TradingView hoặc dán ảnh (Cmd/Ctrl+V)';
+        }
+        updateLessonHeader();
+        updateContextBar();
+        updateHUD();
+        refreshTemplateMenuState();
+        requestRender();
+      }
+
       async function loadFromLocalStorage() {
         try {
           const saved = await idbGet(IDB_AUTOSAVE_KEY);
           if (saved && Array.isArray(saved.items)) {
-            board.items = saved.items;
-            if (typeof saved.showDemoCharts === 'boolean') state.showDemoCharts = saved.showDemoCharts;
-            if (saved.settings) {
-              if (typeof saved.settings.camSpeed === 'number') {
-                state.settings.camSpeed = saved.settings.camSpeed;
-                ui.settingCamSpeed.value = String(saved.settings.camSpeed);
-              }
-              if (typeof saved.settings.allowFarDip === 'boolean') {
-                state.settings.allowFarDip = saved.settings.allowFarDip;
-                ui.settingDipToggle.checked = saved.settings.allowFarDip;
-              }
-            }
-            if (!state.showDemoCharts && saved.camera && typeof saved.camera.zoom === 'number') {
-              state.camX = saved.camera.x;
-              state.camY = saved.camera.y;
-              state.zoom = clampZoom(saved.camera.zoom);
-              syncTargetsToCurrent();
-            }
-            updateLessonHeader();
-            refreshTemplateMenuState();
-            requestRender();
+            applyLoadedLesson(saved);
             return;
           }
           // Fallback & auto-migration from legacy localStorage
@@ -3852,9 +3949,9 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.items)) {
-              board.items = parsed.items;
+              applyLoadedLesson(parsed);
               await idbSet(IDB_AUTOSAVE_KEY, buildLessonPayload(board.items));
-              requestRender();
+              return;
             }
           }
         } catch (_) {}
@@ -3896,18 +3993,18 @@
       }
 
       async function saveCurrentAsTemplate() {
-        const ok = await idbSet(IDB_TEMPLATE_KEY, buildLessonPayload(cloneItems(board.items)));
+        const ok = await setSavedTemplate(buildLessonPayload(cloneItems(board.items)));
         if (ok) {
           await refreshTemplateMenuState();
           showToast('Đã lưu bố cục làm mẫu tái sử dụng');
         } else {
-          showToast('Không thể lưu mẫu (IndexedDB bị chặn)');
+          showToast('Không thể lưu mẫu (bộ nhớ trình duyệt bị chặn hoặc đầy)');
         }
       }
 
       async function createFromSavedTemplate() {
         toggleNewLessonMenu(false);
-        const tpl = await idbGet(IDB_TEMPLATE_KEY);
+        const tpl = await getSavedTemplate();
         if (!tpl || !Array.isArray(tpl.items)) {
           showToast('Chưa có mẫu nào được lưu');
           return;
@@ -4419,34 +4516,39 @@
 
       // === Export / Import .json (embedded & sensibly compressed images, version: 1) ===
       async function exportBoardJSON() {
-        const itemsForExport = cloneItems(board.items);
-        let compressedCount = 0;
-        for (const it of itemsForExport) {
-          if (it.type === 'image' && it.src && it.src.length > 1400 * 1024) {
-            try {
-              const img = await loadImageFromSrc(it.src);
-              const blob = await (await fetch(it.src)).blob();
-              const res = await prepareImageDataURL(blob, { maxDim: 1800, maxBytes: 750 * 1024, quality: 0.82 });
-              if (res.src.length < it.src.length) {
-                it.src = res.src;
-                it.natW = res.natW || img.naturalWidth;
-                it.natH = res.natH || img.naturalHeight;
-                compressedCount++;
-              }
-            } catch (_) {}
+        try {
+          const itemsForExport = cloneItems(board.items);
+          let compressedCount = 0;
+          for (const it of itemsForExport) {
+            if (it.type === 'image' && it.src && it.src.length > 1400 * 1024) {
+              try {
+                const img = await loadImageFromSrc(it.src);
+                const blob = await (await fetch(it.src)).blob();
+                const res = await prepareImageDataURL(blob, { maxDim: 1800, maxBytes: 750 * 1024, quality: 0.82 });
+                if (res.src.length < it.src.length) {
+                  it.src = res.src;
+                  it.natW = res.natW || img.naturalWidth;
+                  it.natH = res.natH || img.naturalHeight;
+                  compressedCount++;
+                }
+              } catch (_) {}
+            }
           }
+          const payload = buildLessonPayload(itemsForExport);
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `keyvolume-bai-giang-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(compressedCount > 0 ? `Đã lưu .json (đã nén nhẹ ${compressedCount} ảnh lớn)` : 'Đã lưu bài giảng (.json) kèm toàn bộ ảnh');
+        } catch (err) {
+          console.error(err);
+          showToast('Không thể lưu file .json. Vui lòng thử lại');
         }
-        const payload = buildLessonPayload(itemsForExport);
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `keyvolume-bai-giang-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(compressedCount > 0 ? `Đã lưu .json (đã nén nhẹ ${compressedCount} ảnh lớn)` : 'Đã lưu bài giảng (.json) kèm toàn bộ ảnh');
       }
 
       function importBoardJSON(file) {
