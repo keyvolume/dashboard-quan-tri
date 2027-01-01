@@ -2265,7 +2265,7 @@
       }
 
       function renderVectorDecksPopover() {
-        const listEl = typeof fUI !== 'undefined' && fUI.vectorDecksList;
+        const listEl = fUI && fUI.vectorDecksList;
         if (!listEl) return;
         const decks = Array.isArray(window.KV_VECTOR_DECKS) ? window.KV_VECTOR_DECKS : [];
         listEl.innerHTML = '';
@@ -2372,12 +2372,6 @@
         }
         return true;
       }
-
-      // Initialize default deck (honor ?deck= query param on boot)
-      const initialDeckParam = (() => {
-        try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
-      })();
-      loadVectorDeck(initialDeckParam || 'btcusdt-ihs-demo', { updateUrl: false, preserveCamera: false });
 
       function clampZoom(z) {
         return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
@@ -4769,7 +4763,8 @@
 
       async function loadFromLocalStorage() {
         try {
-          const requestedId = new URLSearchParams(window.location.search).get('lesson');
+          const params = new URLSearchParams(window.location.search);
+          const requestedId = params.get('lesson');
           if (requestedId) {
             const byId = await loadLessonRecord(requestedId);
             if (byId && Array.isArray(byId.items)) {
@@ -4779,6 +4774,12 @@
               applyLoadedLesson(byId);
               return;
             }
+          }
+          if (params.get('deck')) {
+            refreshTemplateMenuState();
+            renderVectorDecksPopover();
+            renderSavedLessonsPopover();
+            return;
           }
           const saved = await idbGet(IDB_AUTOSAVE_KEY);
           if (saved && Array.isArray(saved.items)) {
@@ -6844,9 +6845,6 @@
         if (board.editingId) commitInlineEditor(true);
       });
 
-      // Load saved notes/shapes/arrows on startup
-      loadFromLocalStorage();
-
       // ============================================================
       // 11. SINGLE UNIFIED requestAnimationFrame LOOP
       //     (Clamped deltaTime <= 0.05s, exponential damping, 80ms crisp settle)
@@ -8203,6 +8201,10 @@
       });
 
       // Initial boot
+      const initialDeckParam = (() => {
+        try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
+      })();
+      loadVectorDeck(initialDeckParam || 'btcusdt-ihs-demo', { updateUrl: false, preserveCamera: false });
       resize();
       syncTargetsToCurrent();
       setActiveTool('select');
@@ -8210,6 +8212,7 @@
       renderVectorDecksPopover();
       updateHUD();
       requestRender();
+      loadFromLocalStorage();
     })();
   </script>
 </body>
