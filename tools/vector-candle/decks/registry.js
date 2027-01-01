@@ -168,10 +168,117 @@
     return candles;
   }
 
+  function formatTimestampLabel(ts) {
+    if (ts === undefined || ts === null || ts === '') return '';
+    const str = String(ts).trim();
+    const num = Number(str);
+    let d = null;
+    if (Number.isFinite(num) && str !== '') {
+      d = new Date(num > 1e12 ? num : num * 1000);
+    } else {
+      const parsed = Date.parse(str);
+      if (!Number.isNaN(parsed)) d = new Date(parsed);
+    }
+    if (d && !Number.isNaN(d.getTime())) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      if (hh === '00' && mm === '00') {
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+      }
+      return hh + ':' + mm;
+    }
+    return str.length > 10 ? str.slice(0, 10) : str;
+  }
+
+  function inferPriceDecimals(candles) {
+    if (!Array.isArray(candles) || candles.length === 0) return 1;
+    let maxDec = 0;
+    const sampleStep = Math.max(1, Math.floor(candles.length / 80));
+    for (let i = 0; i < candles.length; i += sampleStep) {
+      const c = candles[i];
+      const vals = [c.open, c.high, c.low, c.close];
+      for (let j = 0; j < vals.length; j++) {
+        const v = Number(vals[j]);
+        if (!Number.isFinite(v)) continue;
+        const s = v.toString();
+        const dot = s.indexOf('.');
+        if (dot >= 0 && s.indexOf('e') < 0) {
+          maxDec = Math.max(maxDec, Math.min(5, s.length - dot - 1));
+        }
+      }
+    }
+    const last = Number(candles[candles.length - 1].close);
+    if (Number.isFinite(last)) {
+      if (last >= 1000) return Math.min(2, Math.max(1, maxDec));
+      if (last >= 100) return Math.min(2, Math.max(2, maxDec));
+      if (last < 10) return Math.max(3, Math.min(5, maxDec || 4));
+    }
+    return Math.max(0, Math.min(5, maxDec));
+  }
+
+  function computeNiceTicks(pMin, pMax, targetCount) {
+    const count = Math.max(3, Number(targetCount) || 7);
+    const lo = Number(pMin);
+    const hi = Number(pMax);
+    const span = hi - lo;
+    if (!Number.isFinite(span) || span <= 0) return [lo];
+    const rough = span / count;
+    const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+    const frac = rough / pow10;
+    let niceFrac = 10;
+    if (frac <= 1) niceFrac = 1;
+    else if (frac <= 2) niceFrac = 2;
+    else if (frac <= 2.5) niceFrac = 2.5;
+    else if (frac <= 5) niceFrac = 5;
+    const step = niceFrac * pow10;
+    const first = Math.ceil(lo / step) * step;
+    const ticks = [];
+    for (let v = first; v <= hi + step * 1e-6; v += step) {
+      ticks.push(Math.round(v * 1e8) / 1e8);
+    }
+    return ticks;
+  }
+
+  function normalizeCsvTuples(tuples) {
+    if (!Array.isArray(tuples)) return [];
+    let maxVol = 0;
+    for (let i = 0; i < tuples.length; i++) {
+      const rv = Number(tuples[i][5]);
+      if (Number.isFinite(rv) && rv > maxVol) maxVol = rv;
+    }
+    return tuples.map((row, i) => {
+      const time = row[0];
+      const open = Number(row[1]);
+      const close = Number(row[4]);
+      const high = Math.max(Number(row[2]), open, close);
+      const low = Math.min(Number(row[3]), open, close);
+      const rawVol = Number.isFinite(Number(row[5])) ? Math.max(0, Number(row[5])) : 0;
+      const d = Number.isFinite(Number(time)) ? new Date(Number(time) > 1e12 ? Number(time) : Number(time) * 1000) : null;
+      const isDay = Boolean(d && !Number.isNaN(d.getTime()) && d.getHours() === 0 && d.getMinutes() === 0);
+      return {
+        idx: i,
+        time,
+        open,
+        high,
+        low,
+        close,
+        vol: maxVol > 0 ? rawVol / maxVol : 0,
+        rawVol,
+        bull: close >= open,
+        label: formatTimestampLabel(time),
+        isDay,
+      };
+    });
+  }
+
   global.KV_DECK_UTILS = {
     mulberry32,
     formatPrice,
+    formatTimestampLabel,
+    inferPriceDecimals,
+    computeNiceTicks,
     normalizeCandles,
+    normalizeCsvTuples,
     buildCandlesFromAnchors,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

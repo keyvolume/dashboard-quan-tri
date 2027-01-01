@@ -1410,6 +1410,349 @@
       color: var(--ink-soft);
     }
 
+    /* Replay Scrubber & Candle Trim Bar */
+    .replay-trim-bar {
+      position: absolute;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: min(820px, calc(100vw - 32px));
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 26;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .replay-trim-bar.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .trim-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .trim-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .trim-scrubber {
+      flex: 1;
+      min-width: 140px;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(22, 22, 24, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .trim-scrubber::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-slate);
+      border: 2px solid var(--bg-cream);
+      cursor: pointer;
+    }
+
+    .trim-scrubber::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-slate);
+      border: 2px solid var(--bg-cream);
+      cursor: pointer;
+    }
+
+    .scrubber-info {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(22, 22, 24, 0.06);
+      padding: 3px 8px;
+      border-radius: 7px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trim-pill {
+      appearance: none;
+      border: 1px solid rgba(22, 22, 24, 0.15);
+      background: rgba(255, 253, 247, 0.85);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .trim-pill:hover {
+      background: #FFFFFF;
+      border-color: rgba(22, 22, 24, 0.34);
+    }
+
+    .trim-pill.active {
+      background: var(--ink);
+      color: var(--bg-cream);
+      border-color: var(--ink);
+    }
+
+    .trim-num-input {
+      width: 58px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(22, 22, 24, 0.18);
+      background: #FFFDF7;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      padding: 0 4px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .trim-num-input:focus {
+      border-color: var(--accent-teal);
+    }
+
+    /* Custom Scenes Popover */
+    .scenes-popover {
+      position: absolute;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      width: min(390px, calc(100vw - 24px));
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 27;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .scenes-popover.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .scenes-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .scenes-mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: rgba(22, 22, 24, 0.07);
+    }
+
+    .scenes-mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .scenes-mode-btn.active {
+      background: var(--ink);
+      color: var(--bg-cream);
+    }
+
+    .scenes-replay-range {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .scenes-replay-range.hidden {
+      display: none;
+    }
+
+    .scenes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .scene-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 6px;
+      border-radius: 8px;
+      border: 1px solid rgba(22, 22, 24, 0.09);
+      background: rgba(255, 253, 247, 0.72);
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .scene-row:hover {
+      background: #FFFFFF;
+      border-color: rgba(22, 22, 24, 0.22);
+    }
+
+    .scene-row.active {
+      background: rgba(15, 118, 110, 0.11);
+      border-color: rgba(15, 118, 110, 0.34);
+    }
+
+    .scene-key {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: rgba(22, 22, 24, 0.08);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+    }
+
+    .scene-row.active .scene-key {
+      background: var(--accent-teal);
+      color: var(--bg-cream);
+    }
+
+    .scene-badge-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(63, 93, 122, 0.14);
+      color: var(--accent-slate);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .scene-badge-tag.is-keep {
+      background: rgba(15, 118, 110, 0.14);
+      color: var(--accent-teal);
+    }
+
+    .scene-row-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .scene-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .scene-act-btn {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .scene-act-btn:hover {
+      background: rgba(22, 22, 24, 0.08);
+      color: var(--ink);
+    }
+
+    .scene-act-btn.danger:hover {
+      background: rgba(129, 63, 61, 0.14);
+      color: var(--accent-sl);
+    }
+
+    body.ui-hidden .replay-trim-bar,
+    body.ui-hidden .replay-trim-bar.open,
+    body.ui-hidden .scenes-popover,
+    body.ui-hidden .scenes-popover.open {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .progress-pill-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 7px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .progress-pill-btn:hover {
+      background: rgba(22, 22, 24, 0.07);
+      border-color: rgba(22, 22, 24, 0.14);
+    }
+
+    .progress-pill-btn.active {
+      background: var(--ink);
+      color: var(--bg-cream);
+    }
+
     /* Compact responsive adjustment */
     @media (max-width: 1100px) {
       .lesson-btn .lesson-label { display: none; }
@@ -1566,6 +1909,7 @@
         </svg>
       </button>
       <input type="file" id="media-file-input" accept="image/*,.csv,text/csv" multiple style="display:none" />
+      <input type="file" id="csv-deck-file-input" accept=".csv,text/csv" style="display:none" />
       <input type="file" id="import-file-input" accept=".json,application/json" style="display:none" />
       <input type="file" id="replace-image-input" accept="image/*" style="display:none" />
       <input type="file" id="replace-csv-input" accept=".csv,text/csv" style="display:none" />
@@ -1581,6 +1925,10 @@
       <button class="menu-item-btn" id="menu-from-template" type="button" disabled>
         <span class="menu-item-title">Tạo từ mẫu đã lưu</span>
         <span class="menu-item-sub" id="menu-template-sub">Chưa có mẫu — bấm "Lưu mẫu" trước</span>
+      </button>
+      <button class="menu-item-btn" id="menu-import-csv-deck" type="button">
+        <span class="menu-item-title">Nạp file .CSV thành Bảng Replay</span>
+        <span class="menu-item-sub">Tải CSV TradingView để cắt nến, tua nến &amp; lưu cảnh Zoom</span>
       </button>
       <button class="menu-item-btn" id="menu-restore-demo" type="button">
         <span class="menu-item-title">Khôi phục bài mẫu BTCUSDT</span>
@@ -1695,6 +2043,7 @@
         </select>
         <button class="ctx-btn" id="ctx-csv-frame" type="button" title="Ẩn/hiện khung &amp; tiêu đề biểu đồ">Khung</button>
         <button class="ctx-btn" id="ctx-csv-vol" type="button" title="Ẩn/hiện cột volume">Vol</button>
+        <button class="ctx-btn" id="ctx-csv-to-deck" type="button" title="Chuyển biểu đồ CSV này thành Bảng Replay đầy đủ">Mở thành Bảng Replay</button>
         <button class="ctx-btn" id="ctx-replace-csv" type="button" title="Đổi file CSV giữ nguyên khung &amp; mũi tên">Đổi CSV</button>
       </div>
 
@@ -1775,8 +2124,59 @@
     <!-- Non-blocking toast -->
     <div class="kv-toast" id="kv-toast" role="status" aria-live="polite"></div>
 
+    <!-- Replay Scrubber & Live Candle Trim Bar -->
+    <div class="hud-card replay-trim-bar" id="replay-trim-bar" role="region" aria-label="Tua nến và cắt khung nến">
+      <div class="trim-row">
+        <span class="trim-label">Tua nến</span>
+        <select class="ctx-select" id="trim-chart-select" title="Chọn biểu đồ" style="display:none;height:24px;font-size:10.5px;"></select>
+        <button class="trim-pill" id="btn-step-back-bar" type="button" title="Lùi 1 nến">◀1</button>
+        <input class="trim-scrubber" id="replay-scrubber" type="range" min="0" max="89" step="1" value="89" />
+        <button class="trim-pill" id="btn-step-fwd-bar" type="button" title="Tiến 1 nến">+1▶</button>
+        <span class="scrubber-info" id="scrubber-info">#90/90</span>
+      </div>
+      <div class="trim-row">
+        <span class="trim-label">Số nến</span>
+        <button class="trim-pill" data-trim-count="30" type="button">30</button>
+        <button class="trim-pill" data-trim-count="50" type="button">50</button>
+        <button class="trim-pill" data-trim-count="80" type="button">80</button>
+        <button class="trim-pill" data-trim-count="120" type="button">120</button>
+        <button class="trim-pill" data-trim-count="200" type="button">200</button>
+        <button class="trim-pill" data-trim-count="all" type="button">Tất cả</button>
+        <span class="ctx-sep" style="height:18px;margin:0 2px;"></span>
+        <button class="trim-pill" id="btn-trim-shift-left" type="button" title="Dịch khung về quá khứ">◀</button>
+        <input class="trim-num-input" id="trim-start-input" type="number" min="1" value="1" title="Nến bắt đầu" />
+        <span style="font-size:11px;color:var(--ink-muted);">→</span>
+        <input class="trim-num-input" id="trim-end-input" type="number" min="1" value="90" title="Nến kết thúc" />
+        <button class="trim-pill" id="btn-trim-shift-right" type="button" title="Dịch khung về hiện tại">▶</button>
+        <span class="trim-label" id="trim-total-label" style="margin-left:auto;">/ 90 nến</span>
+      </div>
+    </div>
+
+    <!-- Custom Scenes Popover -->
+    <div class="hud-card scenes-popover" id="scenes-popover" role="dialog" aria-label="Quản lý Cảnh Zoom &amp; Replay">
+      <div class="scenes-header">
+        <span>Cảnh Zoom &amp; Replay</span>
+        <button class="trim-pill" id="btn-reset-scenes" type="button" title="Khôi phục danh sách cảnh mặc định">Khôi phục gốc</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <input type="text" class="lesson-input" id="scene-name-input" placeholder="Tên cảnh (VD: Soi râu SFP)" autocomplete="off" style="flex:1;height:30px;" />
+      </div>
+      <div class="scenes-mode-toggle" role="group" aria-label="Chế độ cảnh">
+        <button class="scenes-mode-btn active" id="scene-mode-keep" type="button">Chỉ Zoom (giữ nến)</button>
+        <button class="scenes-mode-btn" id="scene-mode-replay" type="button">Zoom + Replay</button>
+      </div>
+      <div class="scenes-replay-range hidden" id="scenes-replay-range">
+        <span>Replay từ nến</span>
+        <input class="trim-num-input" id="scene-from-bar" type="number" min="1" value="1" />
+        <span>→</span>
+        <input class="trim-num-input" id="scene-to-bar" type="number" min="1" value="90" />
+      </div>
+      <button class="lesson-save-primary" id="btn-save-scene-confirm" type="button" style="height:30px;width:100%;">+ Lưu góc nhìn hiện tại</button>
+      <div class="scenes-list" id="scenes-list"></div>
+    </div>
+
     <div class="hud-hint" id="hud-hint">
-      Giữ chuột phải: Lia bảng &nbsp;·&nbsp; ←/→ Zoom + Replay bước &nbsp;·&nbsp; P Tự chạy &nbsp;·&nbsp; Space Chạy/Dừng &nbsp;·&nbsp; V/T/R/O/A Vẽ &nbsp;·&nbsp; U Ẩn UI
+      Giữ chuột phải: Lia bảng &nbsp;·&nbsp; ←/→ Chuyển cảnh &nbsp;·&nbsp; Shift+S Lưu cảnh &nbsp;·&nbsp; P Tự chạy &nbsp;·&nbsp; Space Chạy/Dừng &nbsp;·&nbsp; U Ẩn UI
     </div>
 
     <div class="hud-card hud-bottom" role="toolbar" aria-label="Điều khiển bảng vô hạn">
@@ -1792,6 +2192,8 @@
             <polyline points="9 18 15 12 9 6"/>
           </svg>
         </button>
+        <button class="dock-action-btn" id="btn-scenes-panel" type="button" title="Mở danh sách Cảnh Zoom &amp; Replay">Cảnh</button>
+        <button class="dock-action-btn" id="btn-quick-save-scene" type="button" title="Lưu góc Zoom hiện tại (Shift + S)">+ Lưu cảnh</button>
       </div>
 
       <div class="dock-sep"></div>
@@ -1817,7 +2219,8 @@
           <span class="kbd">P</span>
         </button>
         <button class="speed-btn" id="btn-speed" type="button" title="Đổi tốc độ Replay">1×</button>
-        <span class="progress-pill" id="progress-pill">114/114</span>
+        <button class="progress-pill progress-pill-btn" id="progress-pill" type="button" title="Bấm để mở thanh Tua nến &amp; Cắt ít nến hơn">114/114</button>
+        <button class="dock-action-btn" id="btn-trim-panel" type="button" title="Cắt ít nến hơn &amp; Tua nến">Cắt / Tua</button>
         <button class="icon-btn" id="btn-reset" type="button" title="Đặt lại Replay (Shift + R)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
@@ -1853,6 +2256,7 @@
 
   <script src="./decks/registry.js"></script>
   <script src="./decks/btcusdt-ihs-demo.js"></script>
+  <script src="./decks/btcusdt-p-15m-csv.js"></script>
   <script>
     (() => {
       'use strict';
@@ -1982,6 +2386,10 @@
       let CONNECTORS = [];
       let STOPS = [];
       let ANNOTATION_TOTAL = 0;
+      let BASE_STOPS_RAW = [];
+      const DECK_SCENES_PREFIX = 'kv_deck_scenes_v1_';
+      let currentSceneSaveMode = 'keep'; // 'keep' | 'replay'
+      let activeTrimChartIdx = 0;
 
       // Helper to convert bar/price to world coordinates inside a chart
       function getChartPlot(chart) {
@@ -2299,6 +2707,234 @@
         });
       }
 
+      function buildStopFromRaw(rawStop) {
+        if (!rawStop) return null;
+        if (rawStop.exactFrame) {
+          return {
+            ...rawStop,
+            targetChart: typeof rawStop.targetChart === 'number' ? rawStop.targetChart : 0,
+            pad: 1,
+          };
+        }
+        return resolveStopGeometry(rawStop);
+      }
+
+      function computeSliceAutoScale(candles, showVolume) {
+        let pLow = Infinity;
+        let pHigh = -Infinity;
+        for (let i = 0; i < candles.length; i++) {
+          const c = candles[i];
+          if (c.low < pLow) pLow = c.low;
+          if (c.high > pHigh) pHigh = c.high;
+        }
+        if (!Number.isFinite(pLow) || !Number.isFinite(pHigh)) {
+          pLow = 0; pHigh = 100;
+        }
+        const rawSpan = Math.max(1e-6, pHigh - pLow);
+        const bottomRatio = showVolume !== false ? 0.34 : 0.09;
+        const topRatio = 0.09;
+        const pMin = pLow - rawSpan * bottomRatio;
+        const pMax = pHigh + rawSpan * topRatio;
+        const yTicks = typeof DECK_UTILS.computeNiceTicks === 'function'
+          ? DECK_UTILS.computeNiceTicks(pMin, pMax, 7)
+          : [];
+        return { pMin, pMax, yTicks };
+      }
+
+      function computeSliceXTicks(candles) {
+        if (!candles.length) return [];
+        const target = Math.min(6, Math.max(2, Math.floor(candles.length / 12)));
+        const ticks = [];
+        for (let i = 0; i < target; i++) {
+          const idx = target === 1 ? 0 : Math.round((i / (target - 1)) * (candles.length - 1));
+          const c = candles[idx];
+          if (!c || !c.label) continue;
+          if (ticks.length && idx - ticks[ticks.length - 1].bar < 4) continue;
+          ticks.push({ bar: idx, text: c.label, bold: Boolean(c.isDay) });
+        }
+        return ticks;
+      }
+
+      function remapAnnotationsForSlice(origAnns, viewStart, viewEnd) {
+        const len = viewEnd - viewStart + 1;
+        const out = [];
+        for (let i = 0; i < origAnns.length; i++) {
+          const a = origAnns[i];
+          const clone = JSON.parse(JSON.stringify(a));
+          const shift = (b) => (typeof b === 'number' ? b - viewStart : b);
+          if (typeof clone.triggerBar === 'number') clone.triggerBar = shift(clone.triggerBar);
+          if (typeof clone.bar === 'number') clone.bar = shift(clone.bar);
+          if (typeof clone.b1 === 'number') clone.b1 = shift(clone.b1);
+          if (typeof clone.b2 === 'number') clone.b2 = shift(clone.b2);
+          if (typeof clone.labelBar === 'number') clone.labelBar = shift(clone.labelBar);
+          if (typeof clone.entryBar === 'number') clone.entryBar = shift(clone.entryBar);
+          if (typeof clone.endBar === 'number') clone.endBar = shift(clone.endBar);
+          if (Array.isArray(clone.points)) {
+            clone.points = clone.points.map((pt) => ({ ...pt, bar: shift(pt.bar) }));
+          }
+          const primaryBar = typeof clone.bar === 'number' ? clone.bar
+            : (typeof clone.entryBar === 'number' ? clone.entryBar
+              : (typeof clone.b1 === 'number' && typeof clone.b2 === 'number'
+                ? (clone.b2 < 0 || clone.b1 > len - 1 ? -9999 : 0)
+                : 0));
+          if (primaryBar < -15 || primaryBar > len + 15) continue;
+          if (typeof clone.triggerBar === 'number' && clone.triggerBar < 0) {
+            clone.triggerBar = 0;
+          }
+          out.push(clone);
+        }
+        return out;
+      }
+
+      function remapSeriesForSlice(origSeries, viewStart, viewEnd) {
+        return origSeries.map((ser) => ({
+          ...ser,
+          points: (ser.points || [])
+            .filter((pt) => pt.bar >= viewStart && pt.bar <= viewEnd)
+            .map((pt) => ({ ...pt, bar: pt.bar - viewStart })),
+        })).filter((ser) => ser.points.length >= 2);
+      }
+
+      function applyChartSlice(chartIdx, rawStart, rawEnd, opts = {}) {
+        const ch = CHARTS[chartIdx];
+        if (!ch || !ch.allCandles || ch.allCandles.length === 0) return;
+        const maxIdx = ch.allCandles.length - 1;
+        let viewEnd = Math.max(0, Math.min(maxIdx, Math.round(rawEnd)));
+        let viewStart = Math.max(0, Math.min(viewEnd, Math.round(rawStart)));
+        if (viewEnd - viewStart < 4 && maxIdx >= 4) {
+          viewStart = Math.max(0, viewEnd - 4);
+          if (viewEnd - viewStart < 4) viewEnd = Math.min(maxIdx, viewStart + 4);
+        }
+
+        const isFullOriginal = viewStart === 0 && viewEnd === maxIdx && ch.origPMin !== undefined && ch.origPMax !== undefined;
+        const rawSlice = ch.allCandles.slice(viewStart, viewEnd + 1);
+        let maxVol = 0;
+        for (let i = 0; i < rawSlice.length; i++) {
+          const rv = rawSlice[i].rawVol !== undefined ? rawSlice[i].rawVol : rawSlice[i].vol;
+          if (rv > maxVol) maxVol = rv;
+        }
+        ch.candles = rawSlice.map((c, i) => {
+          const rv = c.rawVol !== undefined ? c.rawVol : c.vol;
+          return {
+            ...c,
+            idx: i,
+            vol: maxVol > 0 ? rv / maxVol : 0,
+            rawVol: rv,
+          };
+        });
+        ch.viewStart = viewStart;
+        ch.viewEnd = viewEnd;
+        ch.endBar = ch.candles.length - 1;
+        ch.totalBars = ch.candles.length;
+
+        if (isFullOriginal) {
+          ch.pMin = ch.origPMin;
+          ch.pMax = ch.origPMax;
+          ch.yTicks = ch.origYTicks;
+          ch.xTicks = ch.origXTicks;
+          ch.annotations = ch.origAnnotations;
+          ch.axisPills = ch.origAxisPills;
+          ch.series = ch.origSeries;
+        } else {
+          const auto = computeSliceAutoScale(ch.candles, ch.showVolume);
+          ch.pMin = auto.pMin;
+          ch.pMax = auto.pMax;
+          ch.yTicks = auto.yTicks;
+          ch.xTicks = computeSliceXTicks(ch.candles);
+          ch.annotations = remapAnnotationsForSlice(ch.origAnnotations, viewStart, viewEnd);
+          ch.axisPills = ch.origAxisPills
+            .filter((ap) => {
+              if (typeof ap.triggerBar === 'number' && (ap.triggerBar < viewStart || ap.triggerBar > viewEnd)) return false;
+              return ap.price >= ch.pMin && ap.price <= ch.pMax;
+            })
+            .map((ap) => ({
+              ...ap,
+              triggerBar: typeof ap.triggerBar === 'number' ? Math.max(0, ap.triggerBar - viewStart) : undefined,
+            }));
+          ch.series = remapSeriesForSlice(ch.origSeries, viewStart, viewEnd);
+        }
+
+        ANNOTATION_TOTAL = CHARTS.reduce((max, c) => Math.max(max, c.annotations.length), 0);
+
+        const prevFloat = typeof state.barFloat[chartIdx] === 'number' ? state.barFloat[chartIdx] : ch.endBar;
+        const clampedBar = opts.resetToEnd ? ch.endBar : Math.max(0, Math.min(ch.endBar, prevFloat));
+        state.barFloat[chartIdx] = clampedBar;
+        state.barTarget[chartIdx] = ch.endBar;
+        state.annotAlpha[chartIdx] = new Array(ch.annotations.length).fill(1);
+        state.annotTarget[chartIdx] = new Array(ch.annotations.length).fill(1);
+        applyImmediateAnnotationAlpha(chartIdx);
+
+        if (!opts.skipStopsRebuild) {
+          STOPS = STOPS.map((st) => {
+            if (st.exactFrame) return st;
+            if (st.focus && st.focus.chartIdx === chartIdx) {
+              const clampedFocus = {
+                ...st.focus,
+                barA: Math.max(0, Math.min(ch.endBar, st.focus.barA)),
+                barB: Math.max(0, Math.min(ch.endBar, st.focus.barB)),
+              };
+              if (clampedFocus.barB <= clampedFocus.barA) {
+                clampedFocus.barA = 0;
+                clampedFocus.barB = ch.endBar;
+              }
+              clampedFocus.pLow = Math.max(ch.pMin, Math.min(ch.pMax, clampedFocus.pLow));
+              clampedFocus.pHigh = Math.max(clampedFocus.pLow + 1e-4, Math.min(ch.pMax, clampedFocus.pHigh));
+              return resolveStopGeometry({ ...st, focus: clampedFocus });
+            }
+            return resolveStopGeometry(st);
+          });
+        }
+
+        if (!opts.skipSave) {
+          saveDeckCustomizations();
+          saveToLocalStorage();
+        }
+        updateTrimAndScrubberUI();
+        updateHUD();
+        requestRender();
+      }
+
+      function readDeckCustomizations(deckId) {
+        if (!deckId) return null;
+        try {
+          const raw = localStorage.getItem(DECK_SCENES_PREFIX + deckId);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function getCurrentChartTrims() {
+        return CHARTS.map((ch) => ({
+          chartId: ch.id,
+          viewStart: typeof ch.viewStart === 'number' ? ch.viewStart : 0,
+          viewEnd: typeof ch.viewEnd === 'number' ? ch.viewEnd : Math.max(0, (ch.allCandles || ch.candles).length - 1),
+        }));
+      }
+
+      function getSerializableStops() {
+        return STOPS.map((st) => {
+          const copy = { ...st };
+          if (st.focus) copy.focus = { ...st.focus };
+          if (st.replay) copy.replay = { ...st.replay };
+          return copy;
+        });
+      }
+
+      function saveDeckCustomizations() {
+        if (!activeDeck || !activeDeck.id) return;
+        try {
+          const payload = {
+            deckId: activeDeck.id,
+            updatedAt: new Date().toISOString(),
+            stops: getSerializableStops(),
+            chartTrims: getCurrentChartTrims(),
+          };
+          localStorage.setItem(DECK_SCENES_PREFIX + activeDeck.id, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
       function loadVectorDeck(deckId, opts = {}) {
         const decks = Array.isArray(window.KV_VECTOR_DECKS) ? window.KV_VECTOR_DECKS : [];
         const deck = decks.find((d) => d.id === deckId) || decks[0] || null;
@@ -2307,16 +2943,24 @@
         activeDeck = deck;
         HEADER_BOX = deck.headerBox ? { ...deck.headerBox } : null;
         CHARTS = (deck.charts || []).map((ch, idx) => {
-          const candles = DECK_UTILS.normalizeCandles(ch.candles || []);
-          const endBar = typeof ch.endBar === 'number'
-            ? Math.min(Math.max(0, ch.endBar), Math.max(0, candles.length - 1))
-            : Math.max(0, candles.length - 1);
+          const allCandles = DECK_UTILS.normalizeCandles(ch.candles || []);
+          const endBar = Math.max(0, allCandles.length - 1);
           return {
             ...ch,
             index: idx,
-            candles,
+            allCandles,
+            candles: allCandles,
+            viewStart: 0,
+            viewEnd: endBar,
             endBar,
-            totalBars: ch.totalBars || candles.length || 1,
+            totalBars: ch.totalBars || allCandles.length || 1,
+            origPMin: ch.pMin,
+            origPMax: ch.pMax,
+            origYTicks: Array.isArray(ch.yTicks) ? ch.yTicks : [],
+            origXTicks: Array.isArray(ch.xTicks) ? ch.xTicks : [],
+            origAnnotations: Array.isArray(ch.annotations) ? ch.annotations : [],
+            origAxisPills: Array.isArray(ch.axisPills) ? ch.axisPills : [],
+            origSeries: Array.isArray(ch.series) ? ch.series : [],
             annotations: Array.isArray(ch.annotations) ? ch.annotations : [],
             axisPills: Array.isArray(ch.axisPills) ? ch.axisPills : [],
             series: Array.isArray(ch.series) ? ch.series : [],
@@ -2327,11 +2971,31 @@
         });
         NOTES = Array.isArray(deck.notes) ? deck.notes : [];
         CONNECTORS = Array.isArray(deck.connectors) ? deck.connectors : [];
+        activeTrimChartIdx = 0;
 
-        const rawStops = Array.isArray(deck.stops) && deck.stops.length > 0
-          ? deck.stops
-          : [{ id: 'overview', badge: 'TOÀN CẢNH', title: deck.title || 'Toàn cảnh', subtitle: deck.description || '', targetChart: -1, fitAll: true, pad: 1.12 }];
-        STOPS = rawStops.map((s) => resolveStopGeometry(s));
+        const savedCustom = opts.ignoreSavedCustom ? null : (opts.customOverride || readDeckCustomizations(deck.id));
+        const trimsList = savedCustom && Array.isArray(savedCustom.chartTrims) ? savedCustom.chartTrims : null;
+
+        CHARTS.forEach((ch, idx) => {
+          const savedTrim = trimsList ? trimsList.find((t) => t.chartId === ch.id) : null;
+          if (savedTrim && typeof savedTrim.viewStart === 'number' && typeof savedTrim.viewEnd === 'number') {
+            applyChartSlice(idx, savedTrim.viewStart, savedTrim.viewEnd, { resetToEnd: true, skipSave: true, skipStopsRebuild: true });
+          } else if (typeof ch.defaultViewCount === 'number' && ch.defaultViewCount > 0 && ch.allCandles.length > ch.defaultViewCount) {
+            const vs = Math.max(0, ch.allCandles.length - ch.defaultViewCount);
+            applyChartSlice(idx, vs, ch.allCandles.length - 1, { resetToEnd: true, skipSave: true, skipStopsRebuild: true });
+          } else if (ch.origPMin === undefined || ch.origPMax === undefined) {
+            applyChartSlice(idx, 0, ch.allCandles.length - 1, { resetToEnd: true, skipSave: true, skipStopsRebuild: true });
+          }
+        });
+
+        BASE_STOPS_RAW = Array.isArray(deck.stops) && deck.stops.length > 0
+          ? JSON.parse(JSON.stringify(deck.stops))
+          : [{ id: 'overview', badge: 'TOÀN CẢNH', title: deck.title || 'Toàn cảnh', subtitle: deck.description || '', targetChart: -1, fitAll: true, pad: 1.12, keepBars: true }];
+
+        const rawStops = (savedCustom && Array.isArray(savedCustom.stops) && savedCustom.stops.length > 0)
+          ? savedCustom.stops
+          : BASE_STOPS_RAW;
+        STOPS = rawStops.map((s) => buildStopFromRaw(s)).filter(Boolean);
 
         ANNOTATION_TOTAL = CHARTS.reduce((max, c) => Math.max(max, c.annotations.length), 0);
 
@@ -2351,6 +3015,8 @@
         state.customViewSubtitle = null;
 
         rebuildStopDots();
+        renderScenesPopover();
+        updateTrimAndScrubberUI();
         if (opts.updateUrl) syncDeckUrl(deck.id);
         if (typeof updateLessonHeader === 'function') updateLessonHeader();
         if (typeof updateDocumentTitleForLesson === 'function') updateDocumentTitleForLesson();
@@ -2379,6 +3045,9 @@
 
       function fitZoomForStop(stop) {
         if (!stop) return 0.7;
+        if (stop.exactFrame) {
+          return clampZoom(Math.min(state.vw / Math.max(10, stop.w), state.vh / Math.max(10, stop.h)));
+        }
         const scaleX = state.vw / (Math.max(60, stop.w) * (stop.pad || 1.12));
         const scaleY = state.vh / (Math.max(60, stop.h) * (stop.pad || 1.12));
         const hudFactor = stop.id === 'overview' || stop.id === 'outro' ? 0.90 : 0.89;
@@ -2530,18 +3199,26 @@
         const idx = ((targetIdx % n) + n) % n;
         const st = STOPS[idx];
         const direction = opts.direction || (idx < prevIdx ? 'back' : 'forward');
+        const isKeepBars = Boolean(st.keepBars || (!st.replay && !st.showAllOnArrive));
 
-        state.pendingReplay = null;
-        state.playing = false;
-        state.seqQueue = [];
         if (!opts.fromAutoTour && state.autoTour.active) {
           state.autoTour.active = false;
           state.autoTour.phase = 'idle';
         }
 
+        // Preserve current candle/replay state on keepBars scenes (non-destructive zoom!)
+        if (!isKeepBars && !opts.skipReplay) {
+          state.pendingReplay = null;
+          state.playing = false;
+          state.seqQueue = [];
+        }
+
         flyToTarget(st.cx, st.cy, fitZoomForStop(st), { ...opts, stopIdx: idx });
 
-        if (opts.skipReplay) {
+        if (opts.skipReplay || isKeepBars) {
+          if (opts.fromAutoTour) state.autoTour.phase = 'flying';
+          renderScenesPopover();
+          updateTrimAndScrubberUI();
           updateHUD();
           requestRender();
           return;
@@ -2562,7 +3239,6 @@
             const toBar = Math.max(fromBar, Math.min(ch.endBar, typeof rp.toBar === 'number' ? rp.toBar : ch.endBar));
             state.barTarget[cIdx] = toBar;
 
-            // Keep earlier charts completed cleanly
             for (let c = 0; c < cIdx; c++) {
               state.barFloat[c] = CHARTS[c].endBar;
               state.barTarget[c] = CHARTS[c].endBar;
@@ -2596,6 +3272,8 @@
         if (opts.fromAutoTour) {
           state.autoTour.phase = 'flying';
         }
+        renderScenesPopover();
+        updateTrimAndScrubberUI();
         updateHUD();
         requestRender();
       }
@@ -2868,14 +3546,26 @@
           }
           state.activeReplaySpeedMul = 1.0;
         } else {
-          const hasStageReplay = !state.customViewTitle && st && st.replay && st.replay.chartIdx === ac;
-          const fromBar = hasStageReplay ? st.replay.fromBar : 0;
-          const toBar = hasStageReplay && typeof st.replay.toBar === 'number' ? st.replay.toBar : CHARTS[ac].endBar;
-          state.barTarget[ac] = toBar;
-          state.activeReplaySpeedMul = hasStageReplay ? (st.replay.speedMultiplier || 1.0) : 1.0;
-          if (state.barFloat[ac] >= toBar - 0.05 || state.barFloat[ac] < fromBar - 0.05) {
-            state.barFloat[ac] = fromBar;
-            applyImmediateAnnotationAlpha(ac);
+          const isKeepScene = Boolean(!state.customViewTitle && st && (st.keepBars || (!st.replay && !st.showAllOnArrive)));
+          const hasStageReplay = !state.customViewTitle && !isKeepScene && st && st.replay && st.replay.chartIdx === ac;
+          if (hasStageReplay) {
+            const fromBar = Math.max(0, Math.min(CHARTS[ac].endBar, st.replay.fromBar));
+            const toBar = Math.max(fromBar, Math.min(CHARTS[ac].endBar, typeof st.replay.toBar === 'number' ? st.replay.toBar : CHARTS[ac].endBar));
+            state.barTarget[ac] = toBar;
+            state.activeReplaySpeedMul = st.replay.speedMultiplier || 1.0;
+            // Resume if paused mid-stage; only reset if at end or outside range
+            if (state.barFloat[ac] >= toBar - 0.05 || state.barFloat[ac] < fromBar - 0.05) {
+              state.barFloat[ac] = fromBar;
+              applyImmediateAnnotationAlpha(ac);
+            }
+          } else {
+            // Free view or keepBars scene: resume right from current bar until endBar!
+            state.barTarget[ac] = CHARTS[ac].endBar;
+            state.activeReplaySpeedMul = 1.0;
+            if (state.barFloat[ac] >= CHARTS[ac].endBar - 0.05) {
+              state.barFloat[ac] = 0;
+              applyImmediateAnnotationAlpha(ac);
+            }
           }
           state.seqQueue = [ac];
         }
@@ -2987,6 +3677,325 @@
           setCachedText(ui.spaceActionLabel, 'spaceLabel', state.annotStep >= ANNOTATION_TOTAL ? 'Ẩn hết' : 'Nhãn tiếp');
           setCachedText(ui.progressPill, 'progressPill', `${state.annotStep}/${ANNOTATION_TOTAL}`);
         }
+        if (typeof syncScrubberLive === 'function') syncScrubberLive();
+      }
+
+      // === Custom Camera Scenes & Live Candle Trim / Scrubber Helpers ===
+      function getTrimTargetChartIdx() {
+        if (!CHARTS.length) return -1;
+        if (activeTrimChartIdx >= 0 && activeTrimChartIdx < CHARTS.length) return activeTrimChartIdx;
+        activeTrimChartIdx = 0;
+        return 0;
+      }
+
+      function syncScrubberLive() {
+        const sc = document.getElementById('replay-scrubber');
+        const info = document.getElementById('scrubber-info');
+        if (!sc || !info || !CHARTS.length) return;
+        const cIdx = getTrimTargetChartIdx();
+        const ch = CHARTS[cIdx];
+        if (!ch || !ch.candles.length) return;
+        const curBar = Math.max(0, Math.min(ch.endBar, Math.floor(state.barFloat[cIdx] !== undefined ? state.barFloat[cIdx] : ch.endBar)));
+        if (String(sc.max) !== String(ch.endBar)) sc.max = String(ch.endBar);
+        if (String(sc.value) !== String(curBar)) sc.value = String(curBar);
+        const barObj = ch.candles[curBar];
+        const dec = typeof ch.priceDecimals === 'number' ? ch.priceDecimals : 1;
+        const timePart = barObj && barObj.label ? ` · ${barObj.label}` : '';
+        const pricePart = barObj ? ` · ${DECK_UTILS.formatPrice(barObj.close, dec)}` : '';
+        const txt = `#${curBar + 1}/${ch.endBar + 1}${timePart}${pricePart}`;
+        if (info.textContent !== txt) info.textContent = txt;
+      }
+
+      function updateTrimAndScrubberUI() {
+        const sel = document.getElementById('trim-chart-select');
+        const startInp = document.getElementById('trim-start-input');
+        const endInp = document.getElementById('trim-end-input');
+        const totalLbl = document.getElementById('trim-total-label');
+        if (!CHARTS.length) return;
+
+        if (sel) {
+          sel.style.display = CHARTS.length > 1 ? 'inline-block' : 'none';
+          if (sel.options.length !== CHARTS.length) {
+            sel.innerHTML = '';
+            CHARTS.forEach((ch, idx) => {
+              const opt = document.createElement('option');
+              opt.value = String(idx);
+              opt.textContent = ch.title ? ch.title.slice(0, 26) : `Biểu đồ ${idx + 1}`;
+              sel.appendChild(opt);
+            });
+          }
+          sel.value = String(getTrimTargetChartIdx());
+        }
+
+        const cIdx = getTrimTargetChartIdx();
+        const ch = CHARTS[cIdx];
+        if (!ch) return;
+        const totalAll = (ch.allCandles || ch.candles).length;
+        const vs = typeof ch.viewStart === 'number' ? ch.viewStart : 0;
+        const ve = typeof ch.viewEnd === 'number' ? ch.viewEnd : totalAll - 1;
+        const count = ve - vs + 1;
+
+        if (startInp) {
+          startInp.min = '1';
+          startInp.max = String(totalAll);
+          startInp.value = String(vs + 1);
+        }
+        if (endInp) {
+          endInp.min = '1';
+          endInp.max = String(totalAll);
+          endInp.value = String(ve + 1);
+        }
+        if (totalLbl) {
+          totalLbl.textContent = `${count} / ${totalAll} nến`;
+        }
+        document.querySelectorAll('[data-trim-count]').forEach((btn) => {
+          const v = btn.getAttribute('data-trim-count');
+          const isAll = v === 'all' && vs === 0 && ve === totalAll - 1;
+          const isMatch = v !== 'all' && Number(v) === count;
+          btn.classList.toggle('active', Boolean(isAll || isMatch));
+        });
+        syncScrubberLive();
+      }
+
+      function scrubToBar(chartIdx, barIdx) {
+        const ch = CHARTS[chartIdx];
+        if (!ch) return;
+        state.playing = false;
+        state.pendingReplay = null;
+        state.seqQueue = [];
+        state.autoTour.active = false;
+        state.autoTour.phase = 'idle';
+        const clamped = Math.max(0, Math.min(ch.endBar, Math.round(barIdx)));
+        state.barFloat[chartIdx] = clamped;
+        state.barTarget[chartIdx] = ch.endBar;
+        applyImmediateAnnotationAlpha(chartIdx);
+        updateHUD();
+        requestRender();
+      }
+
+      function toggleTrimBar(forceOpen) {
+        const bar = document.getElementById('replay-trim-bar');
+        const btn = document.getElementById('btn-trim-panel');
+        const pill = document.getElementById('progress-pill');
+        if (!bar) return;
+        const next = typeof forceOpen === 'boolean' ? forceOpen : !bar.classList.contains('open');
+        if (next) toggleScenesPopover(false);
+        bar.classList.toggle('open', next);
+        if (btn) btn.classList.toggle('active', next);
+        if (pill) pill.classList.toggle('active', next);
+        if (next) updateTrimAndScrubberUI();
+      }
+
+      function setSceneSaveMode(mode) {
+        currentSceneSaveMode = mode === 'replay' ? 'replay' : 'keep';
+        const btnKeep = document.getElementById('scene-mode-keep');
+        const btnRep = document.getElementById('scene-mode-replay');
+        const rangeRow = document.getElementById('scenes-replay-range');
+        if (btnKeep) btnKeep.classList.toggle('active', currentSceneSaveMode === 'keep');
+        if (btnRep) btnRep.classList.toggle('active', currentSceneSaveMode === 'replay');
+        if (rangeRow) rangeRow.classList.toggle('hidden', currentSceneSaveMode !== 'replay');
+        if (currentSceneSaveMode === 'replay') {
+          const cIdx = getTrimTargetChartIdx();
+          const ch = CHARTS[cIdx];
+          const fromInp = document.getElementById('scene-from-bar');
+          const toInp = document.getElementById('scene-to-bar');
+          if (ch) {
+            if (fromInp) fromInp.value = '1';
+            if (toInp) toInp.value = String(ch.endBar + 1);
+          }
+        }
+      }
+
+      function renderScenesPopover() {
+        const listEl = document.getElementById('scenes-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        if (!STOPS.length) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'padding:8px;font-size:11px;color:var(--ink-muted);text-align:center;';
+          empty.textContent = 'Chưa có cảnh nào. Zoom tới góc bạn thích rồi bấm Lưu.';
+          listEl.appendChild(empty);
+          return;
+        }
+        STOPS.forEach((st, idx) => {
+          const row = document.createElement('div');
+          row.className = 'scene-row' + (!state.customViewTitle && idx === state.stopIdx ? ' active' : '');
+          row.addEventListener('click', (e) => {
+            if (e.target && e.target.closest('.scene-act-btn')) return;
+            flyToStop(idx);
+          });
+
+          const keyEl = document.createElement('span');
+          keyEl.className = 'scene-key';
+          keyEl.textContent = idx < 9 ? String(idx + 1) : '•';
+
+          const isKeep = Boolean(st.keepBars || (!st.replay && !st.showAllOnArrive));
+          const tagEl = document.createElement('span');
+          tagEl.className = 'scene-badge-tag' + (isKeep ? ' is-keep' : '');
+          tagEl.textContent = st.replay
+            ? `${(st.replay.fromBar || 0) + 1}→${(st.replay.toBar !== undefined ? st.replay.toBar : 0) + 1}`
+            : (st.showAllOnArrive ? 'HẾT' : 'ZOOM');
+
+          const titleEl = document.createElement('span');
+          titleEl.className = 'scene-row-title';
+          titleEl.textContent = st.title || `Cảnh ${idx + 1}`;
+          titleEl.title = st.title || '';
+
+          const acts = document.createElement('div');
+          acts.className = 'scene-row-actions';
+
+          const btnUp = document.createElement('button');
+          btnUp.type = 'button';
+          btnUp.className = 'scene-act-btn';
+          btnUp.textContent = '↑';
+          btnUp.title = 'Lên trước';
+          btnUp.disabled = idx === 0;
+          btnUp.addEventListener('click', () => moveScene(idx, -1));
+
+          const btnDown = document.createElement('button');
+          btnDown.type = 'button';
+          btnDown.className = 'scene-act-btn';
+          btnDown.textContent = '↓';
+          btnDown.title = 'Xuống sau';
+          btnDown.disabled = idx === STOPS.length - 1;
+          btnDown.addEventListener('click', () => moveScene(idx, 1));
+
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'scene-act-btn danger';
+          btnDel.textContent = '×';
+          btnDel.title = 'Xóa cảnh';
+          btnDel.disabled = STOPS.length <= 1;
+          btnDel.addEventListener('click', () => deleteScene(idx));
+
+          acts.appendChild(btnUp);
+          acts.appendChild(btnDown);
+          acts.appendChild(btnDel);
+
+          row.appendChild(keyEl);
+          row.appendChild(tagEl);
+          row.appendChild(titleEl);
+          row.appendChild(acts);
+          listEl.appendChild(row);
+        });
+      }
+
+      function toggleScenesPopover(forceOpen, focusName) {
+        const pop = document.getElementById('scenes-popover');
+        const btn = document.getElementById('btn-scenes-panel');
+        if (!pop) return;
+        const next = typeof forceOpen === 'boolean' ? forceOpen : !pop.classList.contains('open');
+        if (next) toggleTrimBar(false);
+        pop.classList.toggle('open', next);
+        if (btn) btn.classList.toggle('active', next);
+        if (next) {
+          renderScenesPopover();
+          if (focusName) {
+            const nameInp = document.getElementById('scene-name-input');
+            if (nameInp) {
+              nameInp.value = '';
+              setTimeout(() => nameInp.focus(), 0);
+            }
+          }
+        }
+      }
+
+      function captureCurrentScene(opts = {}) {
+        const cIdx = getTrimTargetChartIdx();
+        const ch = CHARTS[cIdx];
+        const mode = opts.mode || currentSceneSaveMode || 'keep';
+        const title = String(opts.title || '').trim() || `Cảnh ${STOPS.length + 1}${mode === 'replay' ? ' (Replay)' : ' (Zoom)'}`;
+        const worldW = state.vw / Math.max(MIN_ZOOM, state.zoom);
+        const worldH = state.vh / Math.max(MIN_ZOOM, state.zoom);
+
+        const newStop = {
+          id: `scn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
+          badge: mode === 'replay' ? 'REPLAY' : 'ZOOM',
+          title,
+          subtitle: mode === 'replay'
+            ? 'Cảnh tự lưu · Tự zoom & chạy đoạn nến đã chọn'
+            : 'Cảnh tự lưu · Chỉ đổi góc zoom, giữ nguyên nến đang dừng',
+          targetChart: CHARTS.length ? cIdx : -1,
+          cx: state.camX,
+          cy: state.camY,
+          w: worldW,
+          h: worldH,
+          pad: 1,
+          exactFrame: true,
+        };
+
+        if (mode === 'replay' && ch) {
+          const fromBar = Math.max(0, Math.min(ch.endBar, (Number(opts.fromBar) || 1) - 1));
+          const toBar = Math.max(fromBar, Math.min(ch.endBar, (Number(opts.toBar) || (ch.endBar + 1)) - 1));
+          newStop.replay = {
+            chartIdx: cIdx,
+            fromBar,
+            toBar,
+            replayDelayMs: 220,
+            speedMultiplier: 1.0,
+          };
+          newStop.keepBars = false;
+        } else {
+          newStop.keepBars = true;
+        }
+
+        STOPS.push(newStop);
+        state.stopIdx = STOPS.length - 1;
+        state.customViewTitle = null;
+        state.customViewSubtitle = null;
+        rebuildStopDots();
+        renderScenesPopover();
+        saveDeckCustomizations();
+        saveToLocalStorage();
+        updateHUD();
+        if (typeof showToast === 'function') {
+          showToast(`Đã lưu cảnh "${title}" (phím ${STOPS.length <= 9 ? STOPS.length : '→'})`);
+        }
+      }
+
+      function moveScene(idx, delta) {
+        const nextIdx = idx + delta;
+        if (nextIdx < 0 || nextIdx >= STOPS.length) return;
+        const [moved] = STOPS.splice(idx, 1);
+        STOPS.splice(nextIdx, 0, moved);
+        if (state.stopIdx === idx) state.stopIdx = nextIdx;
+        else if (state.stopIdx === nextIdx) state.stopIdx = idx;
+        rebuildStopDots();
+        renderScenesPopover();
+        saveDeckCustomizations();
+        saveToLocalStorage();
+        updateHUD();
+      }
+
+      function deleteScene(idx) {
+        if (STOPS.length <= 1) return;
+        STOPS.splice(idx, 1);
+        if (state.stopIdx >= STOPS.length) state.stopIdx = STOPS.length - 1;
+        rebuildStopDots();
+        renderScenesPopover();
+        saveDeckCustomizations();
+        saveToLocalStorage();
+        updateHUD();
+      }
+
+      function resetDeckScenes() {
+        if (!activeDeck) return;
+        try { localStorage.removeItem(DECK_SCENES_PREFIX + activeDeck.id); } catch (_) {}
+        CHARTS.forEach((ch, idx) => {
+          if (typeof ch.defaultViewCount === 'number' && ch.defaultViewCount > 0 && ch.allCandles.length > ch.defaultViewCount) {
+            applyChartSlice(idx, Math.max(0, ch.allCandles.length - ch.defaultViewCount), ch.allCandles.length - 1, { resetToEnd: true, skipSave: true, skipStopsRebuild: true });
+          } else {
+            applyChartSlice(idx, 0, ch.allCandles.length - 1, { resetToEnd: true, skipSave: true, skipStopsRebuild: true });
+          }
+        });
+        STOPS = BASE_STOPS_RAW.map((s) => buildStopFromRaw(s)).filter(Boolean);
+        state.stopIdx = 0;
+        rebuildStopDots();
+        renderScenesPopover();
+        updateTrimAndScrubberUI();
+        saveToLocalStorage();
+        flyToStop(0, { noDip: true, skipReplay: true });
+        if (typeof showToast === 'function') showToast('Đã khôi phục cảnh mặc định của bài này');
       }
 
       function toggleSettings(forceOpen) {
@@ -3002,6 +4011,8 @@
           if (state.settings.open) toggleSettings(false);
           if (typeof toggleNewLessonMenu === 'function') toggleNewLessonMenu(false);
           if (typeof toggleSaveLessonPopover === 'function') toggleSaveLessonPopover(false);
+          if (typeof toggleTrimBar === 'function') toggleTrimBar(false);
+          if (typeof toggleScenesPopover === 'function') toggleScenesPopover(false);
           if (typeof closeColorPopover === 'function') closeColorPopover();
           if (typeof commitInlineEditor === 'function' && board.editingId) commitInlineEditor(true);
         }
@@ -4208,7 +5219,10 @@
         ctxCsvPalette: document.getElementById('ctx-csv-palette'),
         ctxCsvFrame: document.getElementById('ctx-csv-frame'),
         ctxCsvVol: document.getElementById('ctx-csv-vol'),
+        ctxCsvToDeck: document.getElementById('ctx-csv-to-deck'),
         ctxReplaceCsv: document.getElementById('ctx-replace-csv'),
+        csvDeckInput: document.getElementById('csv-deck-file-input'),
+        menuImportCsvDeck: document.getElementById('menu-import-csv-deck'),
 
         btnAddMedia: document.getElementById('btn-add-media'),
         mediaInput: document.getElementById('media-file-input'),
@@ -4571,6 +5585,31 @@
       }
 
       function buildLessonPayload(itemsToSave) {
+        const inlineDeck = activeDeck && activeDeck.isUserCsvDeck
+          ? {
+              id: activeDeck.id,
+              title: activeDeck.title,
+              kicker: activeDeck.kicker,
+              description: activeDeck.description,
+              headerBox: activeDeck.headerBox,
+              header: activeDeck.header,
+              charts: CHARTS.map((ch) => ({
+                ...ch,
+                candles: ch.allCandles || ch.candles,
+                annotations: ch.origAnnotations || ch.annotations,
+                axisPills: ch.origAxisPills || ch.axisPills,
+                series: ch.origSeries || ch.series,
+                pMin: ch.origPMin,
+                pMax: ch.origPMax,
+                yTicks: ch.origYTicks,
+                xTicks: ch.origXTicks,
+              })),
+              connectors: activeDeck.connectors || [],
+              notes: activeDeck.notes || [],
+              stops: BASE_STOPS_RAW,
+              isUserCsvDeck: true,
+            }
+          : null;
         return {
           app: 'KeyVolume Infinite Board',
           version: 1,
@@ -4579,6 +5618,9 @@
           createdAt: currentLesson.createdAt,
           savedAt: new Date().toISOString(),
           deckId: activeDeck ? activeDeck.id : null,
+          customStops: getSerializableStops(),
+          chartTrims: getCurrentChartTrims(),
+          inlineDeck,
           showDemoCharts: state.showDemoCharts,
           camera: { x: state.camX, y: state.camY, zoom: state.zoom },
           settings: {
@@ -4706,9 +5748,15 @@
         const requestedDeckParam = (() => {
           try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
         })();
-        const targetDeckId = requestedDeckParam || saved.deckId;
-        if (targetDeckId && (!activeDeck || activeDeck.id !== targetDeckId)) {
-          loadVectorDeck(targetDeckId, { updateUrl: false, preserveCamera: true });
+        if (saved.inlineDeck && saved.inlineDeck.id && typeof window.registerKeyVolumeDeck === 'function') {
+          window.registerKeyVolumeDeck(saved.inlineDeck);
+        }
+        const targetDeckId = requestedDeckParam || saved.deckId || 'btcusdt-ihs-demo';
+        const customOverride = (Array.isArray(saved.customStops) || Array.isArray(saved.chartTrims))
+          ? { stops: saved.customStops, chartTrims: saved.chartTrims }
+          : null;
+        if (targetDeckId && (!activeDeck || activeDeck.id !== targetDeckId || customOverride)) {
+          loadVectorDeck(targetDeckId, { updateUrl: false, preserveCamera: true, customOverride });
         }
         if (typeof saved.showDemoCharts === 'boolean') state.showDemoCharts = saved.showDemoCharts;
         if (saved.id) {
@@ -5117,7 +6165,7 @@
         return str.length > 10 ? str.slice(0, 10) : str;
       }
 
-      function parseTradingViewCSV(csvText, fileName) {
+      function parseTradingViewCSV(csvText, fileName, opts = {}) {
         const clean = String(csvText || '').replace(/^\uFEFF/, '').trim();
         const rawLines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
         if (rawLines.length < 2) return null;
@@ -5150,8 +6198,9 @@
         }
         if (rows.length < 2) return null;
 
-        // Keep most recent 300 candles for crisp framing
-        const trimmed = rows.length > 300 ? rows.slice(rows.length - 300) : rows;
+        // Full OHLCV parser (up to 5,000 rows for Replay Decks; whiteboard card trims cleanly if >300)
+        const maxRows = opts.maxRows || 300;
+        const trimmed = rows.length > maxRows ? rows.slice(rows.length - maxRows) : rows;
         const maxVol = trimmed.reduce((m, r) => Math.max(m, r.vol), 0);
         const candles = trimmed.map((r, i) => ({
           idx: i,
@@ -5165,13 +6214,125 @@
           label: r.label,
         }));
 
-        const baseTitle = (fileName || 'TradingView Chart').replace(/\.csv$/i, '').replace(/[_]+/g, ' ').slice(0, 42);
+        const baseTitle = (fileName || 'TradingView Chart').replace(/\.csv$/i, '').replace(/[_]+/g, ' ').slice(0, 48);
         return {
           title: baseTitle || 'TradingView CSV',
           subtitle: `${candles.length} nến · Dữ liệu vector từ CSV`,
           hasVolume: maxVol > 0,
+          rawMaxVol: maxVol,
           candles,
         };
+      }
+
+      function loadCsvTextAsVectorDeck(csvText, fileName) {
+        const parsed = parseTradingViewCSV(csvText, fileName, { maxRows: 5000 });
+        if (!parsed || !parsed.candles || parsed.candles.length < 5) {
+          if (typeof showToast === 'function') showToast('File CSV cần ít nhất 5 nến có cột Open / High / Low / Close');
+          return false;
+        }
+        const rawCandles = parsed.candles;
+        const total = rawCandles.length;
+        const lastIdx = total - 1;
+        const dec = typeof DECK_UTILS.inferPriceDecimals === 'function'
+          ? DECK_UTILS.inferPriceDecimals(rawCandles)
+          : 1;
+        const defaultView = Math.min(90, total);
+        const sliceStart = Math.max(0, total - defaultView);
+        const sliceLen = total - sliceStart;
+        const slug = (parsed.title || 'csv').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'chart';
+        const deckId = `csv_${slug}_${Date.now().toString(36).slice(-4)}`;
+
+        const newDeck = {
+          id: deckId,
+          title: `${parsed.title} (CSV)`,
+          kicker: parsed.title.toUpperCase().slice(0, 18),
+          description: `${total} nến thực tế từ ${fileName || 'CSV'} · Cắt ít nến, tua nến & lưu cảnh Zoom`,
+          isUserCsvDeck: true,
+          headerBox: { x: -640, y: -448, w: 1280, h: 84 },
+          header: {
+            badge: 'KEYVOLUME · CSV REPLAY',
+            title: parsed.title,
+            pills: [
+              { k: 'TỔNG NẾN', v: String(total), bg: '#7C8490', fg: '#FAF5E8' },
+              { k: 'ĐÓNG CUỐI', v: DECK_UTILS.formatPrice(rawCandles[lastIdx].close, dec), bg: '#161618', fg: '#FAF5E8' },
+            ],
+          },
+          charts: [
+            {
+              id: 'csv_main',
+              index: 0,
+              eyebrow: 'TRADINGVIEW CSV · REPLAY VECTOR',
+              title: parsed.title,
+              palette: 'classic',
+              priceDecimals: dec,
+              x: -640,
+              y: -340,
+              w: 1280,
+              h: 720,
+              defaultViewCount: defaultView,
+              rightPadSlots: 10,
+              showVolume: parsed.hasVolume,
+              volHeightRatio: 0.24,
+              volScaleMultiplier: Math.max(1, Math.round(parsed.rawMaxVol || 1000)),
+              volPillColor: '#18191C',
+              plotPad: { left: 16, right: 92, top: 56, bottom: 38 },
+              candles: rawCandles,
+              axisPills: [],
+              annotations: [],
+            },
+          ],
+          connectors: [],
+          notes: [],
+          stops: [
+            {
+              id: 'overview',
+              badge: 'TOÀN CẢNH',
+              title: 'Toàn cảnh khung đang chọn',
+              subtitle: 'Dùng Cắt / Tua để chọn ít nến hơn · Bấm + Lưu cảnh Zoom',
+              targetChart: 0,
+              fitChartIdx: 0,
+              pad: 1.12,
+              keepBars: true,
+            },
+            {
+              id: 'replay-1',
+              badge: '1.1',
+              title: '1.1 · Replay nửa đầu',
+              subtitle: 'Chạy từ đầu khung tới giữa khung',
+              targetChart: 0,
+              fitChartIdx: 0,
+              pad: 1.12,
+              replay: { chartIdx: 0, fromBar: 0, toBar: Math.max(1, Math.floor((sliceLen - 1) * 0.55)), replayDelayMs: 220, speedMultiplier: 1.0 },
+            },
+            {
+              id: 'replay-2',
+              badge: '1.2',
+              title: '1.2 · Replay đoạn cuối',
+              subtitle: 'Tiếp nối tới cây nến cuối cùng',
+              targetChart: 0,
+              fitChartIdx: 0,
+              pad: 1.12,
+              replay: { chartIdx: 0, fromBar: Math.max(0, Math.floor((sliceLen - 1) * 0.55)), toBar: Math.max(0, sliceLen - 1), replayDelayMs: 220, speedMultiplier: 1.0 },
+            },
+          ],
+        };
+
+        window.registerKeyVolumeDeck(newDeck);
+        loadVectorDeck(deckId, { updateUrl: false, flyToOverview: false, toast: false });
+        saveToLocalStorage(true);
+        if (typeof toggleTrimBar === 'function') toggleTrimBar(true);
+        if (typeof showToast === 'function') showToast(`Đã nạp ${total} nến CSV — mở sẵn ${defaultView} nến mới nhất!`);
+        return true;
+      }
+
+      async function insertCsvDeckFromFile(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          loadCsvTextAsVectorDeck(text, file.name);
+        } catch (_) {
+          if (typeof showToast === 'function') showToast('Không thể đọc file CSV này');
+        }
       }
 
       async function insertCsvFile(file, wx, wy) {
@@ -5205,7 +6366,7 @@
           saveToLocalStorage(true);
           updateContextBar();
           requestRender();
-          showToast(`Đã vẽ ${parsed.candles.length} nến sắc nét từ ${file.name}`);
+          showToast(`Đã vẽ ${parsed.candles.length} nến từ ${file.name} — bấm 'Mở thành Bảng Replay' trên thanh công cụ để tua nến & lưu cảnh`);
         } catch (_) {
           showToast('Không thể đọc file CSV này');
         }
@@ -7200,6 +8361,9 @@
             e.preventDefault();
             flyToStop(idx);
           }
+        } else if (e.code === 'KeyS' && e.shiftKey && !mod) {
+          e.preventDefault();
+          toggleScenesPopover(true, true);
         } else if (e.code === 'KeyP') {
           e.preventDefault();
           toggleAutoTour();
@@ -7966,6 +9130,186 @@
       bindBtn(ui.btnModeAnnot, () => setMode('annotations'));
       bindBtn(ui.btnSpaceAction, triggerSpaceAction);
       if (ui.btnAutoTour) bindBtn(ui.btnAutoTour, () => toggleAutoTour());
+      const btnScenesPanel = document.getElementById('btn-scenes-panel');
+      const btnQuickSaveScene = document.getElementById('btn-quick-save-scene');
+      const btnTrimPanel = document.getElementById('btn-trim-panel');
+      if (btnScenesPanel) bindBtn(btnScenesPanel, () => toggleScenesPopover());
+      if (btnQuickSaveScene) bindBtn(btnQuickSaveScene, () => toggleScenesPopover(true, true));
+      if (btnTrimPanel) bindBtn(btnTrimPanel, () => toggleTrimBar());
+      bindBtn(ui.progressPill, () => toggleTrimBar());
+
+      // Replay Scrubber & Live Candle Trim controls
+      const trimChartSelect = document.getElementById('trim-chart-select');
+      const replayScrubber = document.getElementById('replay-scrubber');
+      const btnStepBackBar = document.getElementById('btn-step-back-bar');
+      const btnStepFwdBar = document.getElementById('btn-step-fwd-bar');
+      const trimStartInput = document.getElementById('trim-start-input');
+      const trimEndInput = document.getElementById('trim-end-input');
+      const btnTrimShiftLeft = document.getElementById('btn-trim-shift-left');
+      const btnTrimShiftRight = document.getElementById('btn-trim-shift-right');
+
+      if (trimChartSelect) {
+        trimChartSelect.addEventListener('change', (e) => {
+          activeTrimChartIdx = Number(e.target.value) || 0;
+          updateTrimAndScrubberUI();
+        });
+      }
+      if (replayScrubber) {
+        replayScrubber.addEventListener('input', (e) => {
+          scrubToBar(getTrimTargetChartIdx(), Number(e.target.value) || 0);
+        });
+      }
+      if (btnStepBackBar) {
+        bindBtn(btnStepBackBar, () => {
+          const cIdx = getTrimTargetChartIdx();
+          const cur = Math.floor(state.barFloat[cIdx] !== undefined ? state.barFloat[cIdx] : 0);
+          scrubToBar(cIdx, cur - 1);
+        });
+      }
+      if (btnStepFwdBar) {
+        bindBtn(btnStepFwdBar, () => {
+          const cIdx = getTrimTargetChartIdx();
+          const cur = Math.floor(state.barFloat[cIdx] !== undefined ? state.barFloat[cIdx] : 0);
+          scrubToBar(cIdx, cur + 1);
+        });
+      }
+      document.querySelectorAll('[data-trim-count]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.currentTarget.blur();
+          const cIdx = getTrimTargetChartIdx();
+          const ch = CHARTS[cIdx];
+          if (!ch || !ch.allCandles) return;
+          const total = ch.allCandles.length;
+          const val = btn.getAttribute('data-trim-count');
+          if (val === 'all') {
+            applyChartSlice(cIdx, 0, total - 1, { resetToEnd: true });
+          } else {
+            const count = Math.max(5, Math.min(total, Number(val) || 80));
+            const curEnd = typeof ch.viewEnd === 'number' ? ch.viewEnd : total - 1;
+            const newEnd = Math.min(total - 1, Math.max(count - 1, curEnd));
+            const newStart = Math.max(0, newEnd - count + 1);
+            applyChartSlice(cIdx, newStart, newEnd, { resetToEnd: true });
+          }
+        });
+      });
+      const applyManualTrimInputs = () => {
+        const cIdx = getTrimTargetChartIdx();
+        const ch = CHARTS[cIdx];
+        if (!ch || !ch.allCandles) return;
+        const sVal = Math.max(1, Number(trimStartInput.value) || 1) - 1;
+        const eVal = Math.max(1, Number(trimEndInput.value) || ch.allCandles.length) - 1;
+        applyChartSlice(cIdx, Math.min(sVal, eVal), Math.max(sVal, eVal), { resetToEnd: true });
+      };
+      if (trimStartInput) trimStartInput.addEventListener('change', applyManualTrimInputs);
+      if (trimEndInput) trimEndInput.addEventListener('change', applyManualTrimInputs);
+      if (btnTrimShiftLeft) {
+        bindBtn(btnTrimShiftLeft, () => {
+          const cIdx = getTrimTargetChartIdx();
+          const ch = CHARTS[cIdx];
+          if (!ch || !ch.allCandles) return;
+          const span = (ch.viewEnd - ch.viewStart) + 1;
+          const step = Math.max(1, Math.round(span * 0.25));
+          const nextStart = Math.max(0, ch.viewStart - step);
+          applyChartSlice(cIdx, nextStart, Math.min(ch.allCandles.length - 1, nextStart + span - 1), { resetToEnd: true });
+        });
+      }
+      if (btnTrimShiftRight) {
+        bindBtn(btnTrimShiftRight, () => {
+          const cIdx = getTrimTargetChartIdx();
+          const ch = CHARTS[cIdx];
+          if (!ch || !ch.allCandles) return;
+          const span = (ch.viewEnd - ch.viewStart) + 1;
+          const step = Math.max(1, Math.round(span * 0.25));
+          const nextEnd = Math.min(ch.allCandles.length - 1, ch.viewEnd + step);
+          applyChartSlice(cIdx, Math.max(0, nextEnd - span + 1), nextEnd, { resetToEnd: true });
+        });
+      }
+
+      // Custom Scenes Popover controls
+      const btnSceneModeKeep = document.getElementById('scene-mode-keep');
+      const btnSceneModeReplay = document.getElementById('scene-mode-replay');
+      const btnSaveSceneConfirm = document.getElementById('btn-save-scene-confirm');
+      const btnResetScenes = document.getElementById('btn-reset-scenes');
+      const sceneNameInput = document.getElementById('scene-name-input');
+      if (btnSceneModeKeep) btnSceneModeKeep.addEventListener('click', () => setSceneSaveMode('keep'));
+      if (btnSceneModeReplay) btnSceneModeReplay.addEventListener('click', () => setSceneSaveMode('replay'));
+      const submitNewScene = () => {
+        captureCurrentScene({
+          title: sceneNameInput ? sceneNameInput.value : '',
+          mode: currentSceneSaveMode,
+          fromBar: document.getElementById('scene-from-bar')?.value,
+          toBar: document.getElementById('scene-to-bar')?.value,
+        });
+        if (sceneNameInput) sceneNameInput.value = '';
+      };
+      if (btnSaveSceneConfirm) btnSaveSceneConfirm.addEventListener('click', submitNewScene);
+      if (sceneNameInput) {
+        sceneNameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault();
+            submitNewScene();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            toggleScenesPopover(false);
+          }
+        });
+      }
+      if (btnResetScenes) bindBtn(btnResetScenes, () => resetDeckScenes());
+
+      // CSV-to-Replay-Deck entry points
+      if (fUI.menuImportCsvDeck && fUI.csvDeckInput) {
+        fUI.menuImportCsvDeck.addEventListener('click', () => {
+          toggleNewLessonMenu(false);
+          fUI.csvDeckInput.value = '';
+          fUI.csvDeckInput.click();
+        });
+        fUI.csvDeckInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) insertCsvDeckFromFile(f);
+        });
+      }
+      if (fUI.ctxCsvToDeck) {
+        fUI.ctxCsvToDeck.addEventListener('click', () => {
+          const sel = getSelectedItem();
+          if (!sel || sel.type !== 'csvChart' || !Array.isArray(sel.candles) || sel.candles.length < 5) return;
+          const total = sel.candles.length;
+          const dec = typeof DECK_UTILS.inferPriceDecimals === 'function' ? DECK_UTILS.inferPriceDecimals(sel.candles) : 1;
+          const deckId = `csv_item_${Date.now().toString(36).slice(-4)}`;
+          const newDeck = {
+            id: deckId,
+            title: `${sel.title || 'CSV Chart'} (Replay)`,
+            kicker: (sel.title || 'CSV').toUpperCase().slice(0, 18),
+            description: `${total} nến chuyển từ biểu đồ trên bảng`,
+            isUserCsvDeck: true,
+            headerBox: { x: -640, y: -448, w: 1280, h: 84 },
+            header: {
+              badge: 'KEYVOLUME · CSV REPLAY',
+              title: sel.title || 'CSV Chart',
+              pills: [
+                { k: 'TỔNG NẾN', v: String(total), bg: '#7C8490', fg: '#FAF5E8' },
+                { k: 'ĐÓNG CUỐI', v: DECK_UTILS.formatPrice(sel.candles[total - 1].close, dec), bg: '#161618', fg: '#FAF5E8' },
+              ],
+            },
+            charts: [{
+              id: 'csv_main', index: 0, eyebrow: 'TRADINGVIEW CSV · REPLAY VECTOR', title: sel.title || 'CSV Chart',
+              palette: 'classic', priceDecimals: dec, x: -640, y: -340, w: 1280, h: 720,
+              defaultViewCount: Math.min(90, total), rightPadSlots: 10,
+              showVolume: Boolean(sel.hasVolume), volHeightRatio: 0.24, volPillColor: '#18191C',
+              plotPad: { left: 16, right: 92, top: 56, bottom: 38 },
+              candles: sel.candles, axisPills: [], annotations: [],
+            }],
+            connectors: [], notes: [],
+            stops: [{ id: 'overview', badge: 'TOÀN CẢNH', title: 'Toàn cảnh', subtitle: 'Dùng Cắt / Tua & + Lưu cảnh Zoom', targetChart: 0, fitChartIdx: 0, pad: 1.12, keepBars: true }],
+          };
+          window.registerKeyVolumeDeck(newDeck);
+          board.selectedId = null;
+          updateContextBar();
+          loadVectorDeck(deckId, { updateUrl: false, flyToOverview: false, toast: false });
+          saveToLocalStorage(true);
+          toggleTrimBar(true);
+          showToast('Đã chuyển biểu đồ CSV thành Bảng Replay!');
+        });
+      }
       bindBtn(ui.btnSpeed, () => {
         state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
         updateHUD();
@@ -8198,18 +9542,29 @@
           !fUI.ctxStrokeColor.contains(e.target)) {
           closeColorPopover();
         }
+        const scenesPop = document.getElementById('scenes-popover');
+        const scenesBtn = document.getElementById('btn-scenes-panel');
+        const quickSaveBtn = document.getElementById('btn-quick-save-scene');
+        if (scenesPop && scenesPop.classList.contains('open') &&
+          !scenesPop.contains(e.target) &&
+          (!scenesBtn || !scenesBtn.contains(e.target)) &&
+          (!quickSaveBtn || !quickSaveBtn.contains(e.target))) {
+          toggleScenesPopover(false);
+        }
       });
 
-      // Initial boot
+      // Initial boot (default to real BTCUSDT.P 15m CSV deck)
       const initialDeckParam = (() => {
         try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
       })();
-      loadVectorDeck(initialDeckParam || 'btcusdt-ihs-demo', { updateUrl: false, preserveCamera: false });
+      loadVectorDeck(initialDeckParam || 'btcusdt-p-15m-csv', { updateUrl: false, preserveCamera: false });
       resize();
       syncTargetsToCurrent();
       setActiveTool('select');
       updateHistoryButtons();
       renderVectorDecksPopover();
+      renderScenesPopover();
+      updateTrimAndScrubberUI();
       updateHUD();
       requestRender();
       loadFromLocalStorage();
