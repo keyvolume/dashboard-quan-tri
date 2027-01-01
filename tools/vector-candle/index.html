@@ -67,6 +67,11 @@
     #board.cursor-nwse { cursor: nwse-resize; }
     #board.cursor-nesw { cursor: nesw-resize; }
     #board.cursor-pointer { cursor: pointer; }
+    #board.cursor-ns { cursor: ns-resize; }
+    #board.cursor-ew { cursor: ew-resize; }
+    #board.cursor-grab { cursor: grab; }
+    #board.cursor-grabbing { cursor: grabbing !important; }
+    #board.cursor-crosshair { cursor: crosshair; }
 
     /* Left Floating Drawing Toolbar */
     .tool-toolbar {
@@ -2105,6 +2110,8 @@
       </div>
       <div class="settings-shortcuts">
         <span class="kbd">Giữ chuột phải</span><span>Chuyển tạm sang Bàn tay lia bảng</span>
+        <span class="kbd">Kéo nến / Cuộn</span><span>Trượt &amp; zoom nến kiểu TradingView</span>
+        <span class="kbd">Kéo trục Y / X</span><span>Co giãn giá / nến · Click đúp đặt lại</span>
         <span class="kbd">V / T / R / O / A</span><span>Con trỏ / Note / CN / Tròn / Mũi tên</span>
         <span class="kbd">Shift + Kéo</span><span>Khoanh vùng zoom / khóa thẳng mũi tên</span>
         <span class="kbd">Click đúp</span><span>Sửa chữ hoặc Zoom 2× đúng vị trí chuột</span>
@@ -2176,7 +2183,7 @@
     </div>
 
     <div class="hud-hint" id="hud-hint">
-      Giữ chuột phải: Lia bảng &nbsp;·&nbsp; ←/→ Chuyển cảnh &nbsp;·&nbsp; Shift+S Lưu cảnh &nbsp;·&nbsp; P Tự chạy &nbsp;·&nbsp; Space Chạy/Dừng &nbsp;·&nbsp; U Ẩn UI
+      Kéo trong biểu đồ: Trượt nến TV &nbsp;·&nbsp; Cuộn trong biểu đồ: Zoom nến &nbsp;·&nbsp; Kéo trục Y/X: Co giãn &nbsp;·&nbsp; Giữ chuột phải: Lia bảng &nbsp;·&nbsp; U Ẩn UI
     </div>
 
     <div class="hud-card hud-bottom" role="toolbar" aria-label="Điều khiển bảng vô hạn">
@@ -2221,6 +2228,7 @@
         <button class="speed-btn" id="btn-speed" type="button" title="Đổi tốc độ Replay">1×</button>
         <button class="progress-pill progress-pill-btn" id="progress-pill" type="button" title="Bấm để mở thanh Tua nến &amp; Cắt ít nến hơn">114/114</button>
         <button class="dock-action-btn" id="btn-trim-panel" type="button" title="Cắt ít nến hơn &amp; Tua nến">Cắt / Tua</button>
+        <button class="dock-action-btn" id="btn-tv-interact" type="button" title="Tương tác biểu đồ kiểu TradingView: kéo trượt nến, cuộn zoom nến, kéo trục giá/thời gian (giữ chuột phải để lia bảng vô cực)">TV</button>
         <button class="icon-btn" id="btn-reset" type="button" title="Đặt lại Replay (Shift + R)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
@@ -2390,6 +2398,123 @@
       const DECK_SCENES_PREFIX = 'kv_deck_scenes_v1_';
       let currentSceneSaveMode = 'keep'; // 'keep' | 'replay'
       let activeTrimChartIdx = 0;
+
+      // TradingView-style direct chart interaction state
+      const chartInteract = {
+        tvMode: true,
+        hover: null, // { chartIdx, region, bar, price, sx, sy }
+        drag: null,  // { chartIdx, region, startX, startY, startViewStart, startViewEnd, startPMin, startPMax, startBarFloat, wasAtEnd, moved }
+        wheelSaveTimer: null,
+      };
+
+      function hitTestChartRegion(wx, wy) {
+        if (!state.showDemoCharts || !CHARTS.length) return null;
+        for (let i = CHARTS.length - 1; i >= 0; i--) {
+          const ch = CHARTS[i];
+          if (!ch || !ch.candles || !ch.candles.length) continue;
+          if (wx < ch.x || wx > ch.x + ch.w || wy < ch.y || wy > ch.y + ch.h) continue;
+          const plot = getChartPlot(ch);
+          const inPlotX = wx >= plot.x && wx <= plot.x + plot.w;
+          const inPlotY = wy >= plot.y && wy <= plot.y + plot.h;
+          if (inPlotX && inPlotY) return { chartIdx: i, region: 'plot', chart: ch, plot };
+          if (wx > plot.x + plot.w && wx <= ch.x + ch.w && inPlotY) return { chartIdx: i, region: 'yaxis', chart: ch, plot };
+          if (inPlotX && wy > plot.y + plot.h && wy <= ch.y + ch.h) return { chartIdx: i, region: 'xaxis', chart: ch, plot };
+        }
+        return null;
+      }
+
+      function computeChartHover(hit, sx, sy) {
+        if (!hit || hit.region !== 'plot') {
+          return hit ? { chartIdx: hit.chartIdx, region: hit.region, bar: 0, price: 0, sx, sy } : null;
+        }
+        const ch = hit.chart;
+        const plot = hit.plot;
+        const wx = s2wX(sx);
+        const wy = s2wY(sy);
+        const bf = Math.min(ch.endBar, Math.max(0, state.barFloat[hit.chartIdx] !== undefined ? state.barFloat[hit.chartIdx] : ch.endBar));
+        const maxBarIdx = Math.floor(bf);
+        const rawBar = Math.round((wx - plot.x) / plot.slotW - 0.5);
+        const bar = Math.max(0, Math.min(maxBarIdx, rawBar));
+        const t = Math.max(0, Math.min(1, (wy - plot.y) / Math.max(1e-6, plot.h)));
+        const price = ch.pMax - t * (ch.pMax - ch.pMin);
+        return { chartIdx: hit.chartIdx, region: 'plot', bar, price, sx, sy };
+      }
+
+      function scaleChartYAxis(chartIdx, factor, anchorPrice) {
+        const ch = CHARTS[chartIdx];
+        if (!ch || !ch.candles || !ch.candles.length) return;
+        const pMin = ch.pMin;
+        const pMax = ch.pMax;
+        const span = Math.max(1e-6, pMax - pMin);
+        const anchor = Number.isFinite(anchorPrice) ? anchorPrice : (pMin + pMax) * 0.5;
+        const clampedFactor = Math.max(0.15, Math.min(8.0, factor));
+        const newMin = anchor - (anchor - pMin) * clampedFactor;
+        const newMax = anchor + (pMax - anchor) * clampedFactor;
+        if (!Number.isFinite(newMin) || !Number.isFinite(newMax) || newMax - newMin < 1e-6) return;
+        ch.pMin = newMin;
+        ch.pMax = newMax;
+        ch.manualYScale = true;
+        ch.yTicks = typeof DECK_UTILS.computeNiceTicks === 'function'
+          ? DECK_UTILS.computeNiceTicks(ch.pMin, ch.pMax, 7)
+          : ch.yTicks;
+        scheduleChartCustomSave();
+        requestRender();
+      }
+
+      function scheduleChartCustomSave() {
+        clearTimeout(chartInteract.wheelSaveTimer);
+        chartInteract.wheelSaveTimer = setTimeout(() => {
+          chartInteract.wheelSaveTimer = null;
+          STOPS = STOPS.map((st) => {
+            if (st.exactFrame) return st;
+            if (st.focus && CHARTS[st.focus.chartIdx]) {
+              const ch = CHARTS[st.focus.chartIdx];
+              const barA = Math.max(0, Math.min(ch.endBar, st.focus.barA));
+              const barB = Math.max(barA, Math.min(ch.endBar, st.focus.barB));
+              const pLow = Math.max(ch.pMin, Math.min(ch.pMax, st.focus.pLow));
+              const pHigh = Math.max(pLow + 1e-4, Math.min(ch.pMax, st.focus.pHigh));
+              return resolveStopGeometry({ ...st, focus: { ...st.focus, barA, barB, pLow, pHigh } });
+            }
+            return resolveStopGeometry(st);
+          });
+          saveDeckCustomizations();
+          saveToLocalStorage();
+        }, 280);
+      }
+
+      function zoomChartCandlesAroundBar(chartIdx, zoomFactor, anchorBarInSlice) {
+        const ch = CHARTS[chartIdx];
+        if (!ch || !ch.allCandles || ch.allCandles.length < 5) return;
+        const total = ch.allCandles.length;
+        const curStart = typeof ch.viewStart === 'number' ? ch.viewStart : 0;
+        const curEnd = typeof ch.viewEnd === 'number' ? ch.viewEnd : total - 1;
+        const curCount = curEnd - curStart + 1;
+        const minCount = Math.min(12, total);
+        const rawNext = Math.round(curCount * zoomFactor);
+        let nextCount = Math.max(minCount, Math.min(total, rawNext));
+        if (nextCount === curCount && Math.abs(zoomFactor - 1) > 0.01) {
+          nextCount = Math.max(minCount, Math.min(total, curCount + (zoomFactor > 1 ? 1 : -1)));
+        }
+        const safeAnchor = Math.max(0, Math.min(curCount - 1, Number(anchorBarInSlice) || (curCount - 1)));
+        const anchorRatio = curCount > 1 ? safeAnchor / (curCount - 1) : 1;
+        const anchorGlobal = curStart + safeAnchor;
+        let nextStart = Math.round(anchorGlobal - anchorRatio * (nextCount - 1));
+        let nextEnd = nextStart + nextCount - 1;
+        if (nextStart < 0) {
+          nextStart = 0;
+          nextEnd = Math.min(total - 1, nextCount - 1);
+        } else if (nextEnd > total - 1) {
+          nextEnd = total - 1;
+          nextStart = Math.max(0, nextEnd - nextCount + 1);
+        }
+        applyChartSlice(chartIdx, nextStart, nextEnd, {
+          skipSave: true,
+          skipStopsRebuild: true,
+          preserveManualY: true,
+          preserveGlobalReplayBar: true,
+        });
+        scheduleChartCustomSave();
+      }
 
       // Helper to convert bar/price to world coordinates inside a chart
       function getChartPlot(chart) {
@@ -2799,6 +2924,15 @@
         const ch = CHARTS[chartIdx];
         if (!ch || !ch.allCandles || ch.allCandles.length === 0) return;
         const maxIdx = ch.allCandles.length - 1;
+        const oldViewStart = typeof ch.viewStart === 'number' ? ch.viewStart : 0;
+        const oldEndBar = typeof ch.endBar === 'number' ? ch.endBar : maxIdx;
+        const oldBarFloat = typeof state.barFloat[chartIdx] === 'number' ? state.barFloat[chartIdx] : oldEndBar;
+        const wasAtEnd = oldBarFloat >= oldEndBar - 0.05;
+        const oldGlobalBar = oldViewStart + oldBarFloat;
+        const prevPMin = ch.pMin;
+        const prevPMax = ch.pMax;
+        const prevYTicks = ch.yTicks;
+
         let viewEnd = Math.max(0, Math.min(maxIdx, Math.round(rawEnd)));
         let viewStart = Math.max(0, Math.min(viewEnd, Math.round(rawStart)));
         if (viewEnd - viewStart < 4 && maxIdx >= 4) {
@@ -2836,10 +2970,16 @@
           ch.axisPills = ch.origAxisPills;
           ch.series = ch.origSeries;
         } else {
-          const auto = computeSliceAutoScale(ch.candles, ch.showVolume);
-          ch.pMin = auto.pMin;
-          ch.pMax = auto.pMax;
-          ch.yTicks = auto.yTicks;
+          if (opts.preserveManualY && ch.manualYScale && Number.isFinite(prevPMin) && Number.isFinite(prevPMax)) {
+            ch.pMin = prevPMin;
+            ch.pMax = prevPMax;
+            ch.yTicks = prevYTicks;
+          } else {
+            const auto = computeSliceAutoScale(ch.candles, ch.showVolume);
+            ch.pMin = auto.pMin;
+            ch.pMax = auto.pMax;
+            ch.yTicks = auto.yTicks;
+          }
           ch.xTicks = computeSliceXTicks(ch.candles);
           ch.annotations = remapAnnotationsForSlice(ch.origAnnotations, viewStart, viewEnd);
           ch.axisPills = ch.origAxisPills
@@ -2856,9 +2996,15 @@
 
         ANNOTATION_TOTAL = CHARTS.reduce((max, c) => Math.max(max, c.annotations.length), 0);
 
-        const prevFloat = typeof state.barFloat[chartIdx] === 'number' ? state.barFloat[chartIdx] : ch.endBar;
-        const clampedBar = opts.resetToEnd ? ch.endBar : Math.max(0, Math.min(ch.endBar, prevFloat));
-        state.barFloat[chartIdx] = clampedBar;
+        let nextFloat;
+        if (opts.resetToEnd) {
+          nextFloat = ch.endBar;
+        } else if (opts.preserveGlobalReplayBar) {
+          nextFloat = wasAtEnd ? ch.endBar : Math.max(0, Math.min(ch.endBar, oldGlobalBar - viewStart));
+        } else {
+          nextFloat = Math.max(0, Math.min(ch.endBar, oldBarFloat));
+        }
+        state.barFloat[chartIdx] = nextFloat;
         state.barTarget[chartIdx] = ch.endBar;
         state.annotAlpha[chartIdx] = new Array(ch.annotations.length).fill(1);
         state.annotTarget[chartIdx] = new Array(ch.annotations.length).fill(1);
@@ -3207,6 +3353,25 @@
         }
 
         // Preserve current candle/replay state on keepBars scenes (non-destructive zoom!)
+        if (st.chartSlice && CHARTS[st.chartSlice.chartIdx]) {
+          const cs = st.chartSlice;
+          const ch = CHARTS[cs.chartIdx];
+          if (ch.viewStart !== cs.viewStart || ch.viewEnd !== cs.viewEnd || Boolean(ch.manualYScale) !== Boolean(cs.manualYScale)) {
+            ch.manualYScale = Boolean(cs.manualYScale);
+            if (cs.manualYScale && Number.isFinite(cs.pMin) && Number.isFinite(cs.pMax)) {
+              ch.pMin = cs.pMin;
+              ch.pMax = cs.pMax;
+              ch.yTicks = typeof DECK_UTILS.computeNiceTicks === 'function' ? DECK_UTILS.computeNiceTicks(ch.pMin, ch.pMax, 7) : ch.yTicks;
+            }
+            applyChartSlice(cs.chartIdx, cs.viewStart, cs.viewEnd, {
+              skipSave: true,
+              skipStopsRebuild: true,
+              preserveManualY: Boolean(cs.manualYScale),
+              preserveGlobalReplayBar: true,
+            });
+          }
+        }
+
         if (!isKeepBars && !opts.skipReplay) {
           state.pendingReplay = null;
           state.playing = false;
@@ -3922,6 +4087,14 @@
           h: worldH,
           pad: 1,
           exactFrame: true,
+          chartSlice: ch ? {
+            chartIdx: cIdx,
+            viewStart: typeof ch.viewStart === 'number' ? ch.viewStart : 0,
+            viewEnd: typeof ch.viewEnd === 'number' ? ch.viewEnd : ch.endBar,
+            manualYScale: Boolean(ch.manualYScale),
+            pMin: ch.pMin,
+            pMax: ch.pMax,
+          } : null,
         };
 
         if (mode === 'replay' && ch) {
@@ -5084,6 +5257,71 @@
             targetCtx.fillText(tk.text, tx, xAxisY + 18 * z);
           }
         });
+
+        // TradingView-style live Crosshair + OHLCV readout
+        const hov = chartInteract.hover;
+        if (chartInteract.tvMode && hov && hov.chartIdx === chart.index && hov.region === 'plot' && !state.dragging && !state.flight && !chartInteract.drag && !board.dragOp && !board.draft) {
+          const hBar = Math.max(0, Math.min(maxBarIdx, hov.bar));
+          const hPrice = Math.max(chart.pMin, Math.min(chart.pMax, hov.price));
+          const hx = snap(b2sx(hBar));
+          const hy = snap(p2sy(hPrice));
+          const hc = chart.candles[hBar];
+
+          targetCtx.save();
+          targetCtx.beginPath();
+          targetCtx.rect(psx, psy, psw, psh);
+          targetCtx.clip();
+
+          targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.34)';
+          targetCtx.lineWidth = 1;
+          targetCtx.setLineDash([4, 4]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(hx, psy);
+          targetCtx.lineTo(hx, xAxisY);
+          targetCtx.moveTo(psx, hy);
+          targetCtx.lineTo(yAxisX, hy);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          if (hc) {
+            const globalNum = (chart.viewStart || 0) + hBar + 1;
+            const rawV = hc.rawVol !== undefined ? hc.rawVol : hc.vol;
+            const vTxt = rawV >= 1000 ? `${(rawV / 1000).toFixed(2)}K` : `${rawV.toFixed(0)}`;
+            const ohlcLine = `#${globalNum}${hc.label ? ' · ' + hc.label : ''}   O ${fmtP(hc.open)}   H ${fmtP(hc.high)}   L ${fmtP(hc.low)}   C ${fmtP(hc.close)}   Vol ${vTxt}`;
+            const fs = Math.max(8, Math.min(12, 10.5 * z));
+            targetCtx.font = `600 ${fs}px "Roboto Mono", monospace`;
+            const bw = targetCtx.measureText(ohlcLine).width + 14;
+            const bh = fs + 9;
+            roundRectPath(targetCtx, psx + 8, psy + 6, bw, bh, 5);
+            targetCtx.fillStyle = 'rgba(250, 245, 232, 0.90)';
+            targetCtx.fill();
+            targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.14)';
+            targetCtx.lineWidth = 1;
+            targetCtx.stroke();
+            targetCtx.fillStyle = hc.bull ? '#0F766E' : '#813F3D';
+            targetCtx.textAlign = 'left';
+            targetCtx.textBaseline = 'middle';
+            targetCtx.fillText(ohlcLine, psx + 15, psy + 6 + bh * 0.5 + 0.5);
+          }
+          targetCtx.restore();
+
+          // Y-axis crosshair price pill
+          drawAxisPill(targetCtx, pillX, hy, pillW, 20 * z, '#18191C', '#FAF5E8', fmtP(hPrice), null, z);
+
+          // X-axis crosshair time pill
+          if (hc && hc.label) {
+            targetCtx.font = `600 ${Math.max(8, 10.5 * z)}px "Roboto Mono", monospace`;
+            const tw = targetCtx.measureText(hc.label).width + 14;
+            const th = 19 * z;
+            roundRectPath(targetCtx, hx - tw * 0.5, xAxisY + 4 * z, tw, th, 4 * z);
+            targetCtx.fillStyle = '#18191C';
+            targetCtx.fill();
+            targetCtx.fillStyle = '#FAF5E8';
+            targetCtx.textAlign = 'center';
+            targetCtx.textBaseline = 'middle';
+            targetCtx.fillText(hc.label, hx, xAxisY + 4 * z + th * 0.5 + 0.5);
+          }
+        }
 
         targetCtx.restore();
       }
@@ -7664,7 +7902,8 @@
       function updateCanvasCursorClass(extraClass) {
         canvas.classList.remove(
           'tool-hand', 'tool-select', 'tool-draw',
-          'cursor-move', 'cursor-nwse', 'cursor-nesw', 'cursor-pointer'
+          'cursor-move', 'cursor-nwse', 'cursor-nesw', 'cursor-pointer',
+          'cursor-ns', 'cursor-ew', 'cursor-grab', 'cursor-grabbing', 'cursor-crosshair'
         );
         if (board.activeTool === 'hand') canvas.classList.add('tool-hand');
         else if (board.activeTool === 'select') canvas.classList.add('tool-select');
@@ -8637,7 +8876,40 @@
           return;
         }
 
-        // 3. Empty space in Select mode: deselect + Shift+Drag marquee zoom (left-click stays pointer arrow)
+        // 3. TradingView-style direct chart interaction (Left-drag pan candles / drag Y or X axis)
+        if (!e.shiftKey && state.showDemoCharts && chartInteract.tvMode) {
+          const cHit = hitTestChartRegion(wx, wy);
+          if (cHit) {
+            if (board.selectedId) {
+              board.selectedId = null;
+              updateContextBar();
+            }
+            const ch = cHit.chart;
+            const oldEnd = ch.endBar;
+            const oldBf = state.barFloat[cHit.chartIdx] !== undefined ? state.barFloat[cHit.chartIdx] : oldEnd;
+            chartInteract.drag = {
+              chartIdx: cHit.chartIdx,
+              region: cHit.region,
+              startX: e.clientX,
+              startY: e.clientY,
+              startViewStart: typeof ch.viewStart === 'number' ? ch.viewStart : 0,
+              startViewEnd: typeof ch.viewEnd === 'number' ? ch.viewEnd : oldEnd,
+              startPMin: ch.pMin,
+              startPMax: ch.pMax,
+              startBarFloat: oldBf,
+              wasAtEnd: oldBf >= oldEnd - 0.05,
+              moved: false,
+            };
+            canvas.setPointerCapture(e.pointerId);
+            if (cHit.region === 'yaxis') updateCanvasCursorClass('cursor-ns');
+            else if (cHit.region === 'xaxis') updateCanvasCursorClass('cursor-ew');
+            else updateCanvasCursorClass('cursor-grabbing');
+            requestRender();
+            return;
+          }
+        }
+
+        // 4. Empty space in Select mode: deselect + Shift+Drag marquee zoom (left-click stays pointer arrow)
         if (board.selectedId) {
           board.selectedId = null;
           updateContextBar();
@@ -8655,6 +8927,70 @@
       canvas.addEventListener('pointermove', (e) => {
         const wx = s2wX(e.clientX);
         const wy = s2wY(e.clientY);
+
+        // Active TradingView chart drag (pan candles horizontally, scale Y/X axis)
+        if (chartInteract.drag) {
+          const d = chartInteract.drag;
+          const ch = CHARTS[d.chartIdx];
+          if (!ch || !ch.allCandles || !ch.allCandles.length) { chartInteract.drag = null; return; }
+          const plot = getChartPlot(ch);
+          const dx = e.clientX - d.startX;
+          const dy = e.clientY - d.startY;
+          if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) d.moved = true;
+
+          if (d.region === 'plot') {
+            const total = ch.allCandles.length;
+            const winLen = d.startViewEnd - d.startViewStart + 1;
+            const slotPx = Math.max(1.5, plot.slotW * state.zoom);
+            const barShift = Math.round(-dx / slotPx);
+            let ns = d.startViewStart + barShift;
+            let ne = d.startViewEnd + barShift;
+            if (ns < 0) { ns = 0; ne = Math.min(total - 1, winLen - 1); }
+            else if (ne > total - 1) { ne = total - 1; ns = Math.max(0, ne - winLen + 1); }
+            if (ns !== ch.viewStart || ne !== ch.viewEnd) {
+              applyChartSlice(d.chartIdx, ns, ne, {
+                skipSave: true,
+                skipStopsRebuild: true,
+                preserveManualY: true,
+                preserveGlobalReplayBar: true,
+              });
+            }
+            if (ch.manualYScale) {
+              const pricePerPx = (d.startPMax - d.startPMin) / Math.max(10, plot.h * state.zoom);
+              ch.pMin = d.startPMin + dy * pricePerPx;
+              ch.pMax = d.startPMax + dy * pricePerPx;
+              ch.yTicks = typeof DECK_UTILS.computeNiceTicks === 'function'
+                ? DECK_UTILS.computeNiceTicks(ch.pMin, ch.pMax, 7)
+                : ch.yTicks;
+            }
+          } else if (d.region === 'yaxis') {
+            const factor = Math.max(0.15, Math.min(8.0, Math.exp(dy * 0.0065)));
+            const mid = (d.startPMin + d.startPMax) * 0.5;
+            const half = Math.max(1e-6, (d.startPMax - d.startPMin) * 0.5) * factor;
+            ch.pMin = mid - half;
+            ch.pMax = mid + half;
+            ch.manualYScale = true;
+            ch.yTicks = typeof DECK_UTILS.computeNiceTicks === 'function'
+              ? DECK_UTILS.computeNiceTicks(ch.pMin, ch.pMax, 7)
+              : ch.yTicks;
+          } else if (d.region === 'xaxis') {
+            const total = ch.allCandles.length;
+            const startCount = d.startViewEnd - d.startViewStart + 1;
+            const factor = Math.exp(-dx * 0.0055);
+            const minCount = Math.min(12, total);
+            const nextCount = Math.max(minCount, Math.min(total, Math.round(startCount * factor)));
+            const ne = d.startViewEnd;
+            const ns = Math.max(0, ne - nextCount + 1);
+            applyChartSlice(d.chartIdx, ns, Math.min(total - 1, ns + nextCount - 1), {
+              skipSave: true,
+              skipStopsRebuild: true,
+              preserveManualY: true,
+              preserveGlobalReplayBar: true,
+            });
+          }
+          requestRender();
+          return;
+        }
 
         // Update draft while creating new item
         if (board.draft) {
@@ -8868,8 +9204,22 @@
               else if (hHit.kind === 'ne' || hHit.kind === 'sw') updateCanvasCursorClass('cursor-nesw');
               else updateCanvasCursorClass('cursor-pointer');
             } else if (hitTestItem(wx, wy)) {
+              if (chartInteract.hover) { chartInteract.hover = null; requestRender(); }
               updateCanvasCursorClass('cursor-move');
+            } else if (!state.shiftHeld && state.showDemoCharts && chartInteract.tvMode) {
+              const cHit = hitTestChartRegion(wx, wy);
+              if (cHit) {
+                chartInteract.hover = computeChartHover(cHit, e.clientX, e.clientY);
+                if (cHit.region === 'yaxis') updateCanvasCursorClass('cursor-ns');
+                else if (cHit.region === 'xaxis') updateCanvasCursorClass('cursor-ew');
+                else updateCanvasCursorClass('cursor-crosshair');
+                requestRender();
+              } else {
+                if (chartInteract.hover) { chartInteract.hover = null; requestRender(); }
+                updateCanvasCursorClass(state.shiftHeld ? 'selecting' : null);
+              }
             } else {
+              if (chartInteract.hover) { chartInteract.hover = null; requestRender(); }
               updateCanvasCursorClass(state.shiftHeld ? 'selecting' : null);
             }
           }
@@ -8902,6 +9252,28 @@
       });
 
       const endPointer = (e) => {
+        // Finalize TradingView chart drag
+        if (chartInteract.drag) {
+          const d = chartInteract.drag;
+          chartInteract.drag = null;
+          try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+          const cHit = hitTestChartRegion(s2wX(e.clientX), s2wY(e.clientY));
+          if (cHit && chartInteract.tvMode) {
+            chartInteract.hover = computeChartHover(cHit, e.clientX, e.clientY);
+            if (cHit.region === 'yaxis') updateCanvasCursorClass('cursor-ns');
+            else if (cHit.region === 'xaxis') updateCanvasCursorClass('cursor-ew');
+            else updateCanvasCursorClass('cursor-crosshair');
+          } else {
+            chartInteract.hover = null;
+            updateCanvasCursorClass(state.shiftHeld ? 'selecting' : null);
+          }
+          if (d.moved) {
+            scheduleChartCustomSave();
+          }
+          requestRender();
+          return;
+        }
+
         // Finalize new drawn item
         if (board.draft) {
           const d = board.draft;
@@ -9051,24 +9423,71 @@
       };
       canvas.addEventListener('pointerup', endPointer);
       canvas.addEventListener('pointercancel', endPointer);
+      canvas.addEventListener('pointerleave', () => {
+        if (!chartInteract.drag && chartInteract.hover) {
+          chartInteract.hover = null;
+          requestRender();
+        }
+      });
 
-      // Inertial cursor-locked wheel / trackpad pinch zoom
+      // Inertial cursor-locked wheel / trackpad pinch zoom (TradingView zoom inside chart!)
       canvas.addEventListener('wheel', (e) => {
+        const isPinch = e.ctrlKey;
+        const wx = s2wX(e.clientX);
+        const wy = s2wY(e.clientY);
+
+        if (!isPinch && !e.altKey && state.showDemoCharts && chartInteract.tvMode) {
+          const cHit = hitTestChartRegion(wx, wy);
+          if (cHit) {
+            e.preventDefault();
+            let dx = e.deltaX || 0;
+            let dy = e.deltaY || 0;
+            if (e.deltaMode === 1) { dx *= 32; dy *= 32; }
+            else if (e.deltaMode === 2) { dx *= 400; dy *= 400; }
+
+            if (cHit.region === 'yaxis') {
+              scaleChartYAxis(cHit.chartIdx, Math.exp(dy * 0.002));
+              return;
+            }
+            const ch = cHit.chart;
+            const plot = cHit.plot;
+            if (Math.abs(dx) > Math.abs(dy) * 1.15 && Math.abs(dx) > 1.5) {
+              const total = (ch.allCandles || ch.candles).length;
+              const winLen = (ch.viewEnd - ch.viewStart) + 1;
+              const rawShift = Math.round(dx / Math.max(4, plot.slotW * state.zoom * 0.7));
+              const shift = rawShift === 0 ? (dx > 0 ? 1 : -1) : rawShift;
+              let ns = ch.viewStart + shift;
+              let ne = ch.viewEnd + shift;
+              if (ns < 0) { ns = 0; ne = Math.min(total - 1, winLen - 1); }
+              else if (ne > total - 1) { ne = total - 1; ns = Math.max(0, ne - winLen + 1); }
+              applyChartSlice(cHit.chartIdx, ns, ne, {
+                skipSave: true,
+                skipStopsRebuild: true,
+                preserveManualY: true,
+                preserveGlobalReplayBar: true,
+              });
+              scheduleChartCustomSave();
+            } else {
+              const anchorBar = Math.max(0, Math.min(ch.candles.length - 1, Math.round((wx - plot.x) / plot.slotW - 0.5)));
+              zoomChartCandlesAroundBar(cHit.chartIdx, Math.exp(dy * 0.0018), anchorBar);
+            }
+            chartInteract.hover = computeChartHover(hitTestChartRegion(wx, wy), e.clientX, e.clientY);
+            requestRender();
+            return;
+          }
+        }
+
         e.preventDefault();
         state.flight = null;
         state.velX = 0;
         state.velY = 0;
 
-        const isPinch = e.ctrlKey;
         let delta = e.deltaY;
         if (e.deltaMode === 1) delta *= 32;
         else if (e.deltaMode === 2) delta *= 400;
 
         const sensitivity = isPinch ? 0.0085 : 0.00145;
         const deltaLog = -delta * sensitivity;
-
-        const wx = s2wX(e.clientX);
-        const wy = s2wY(e.clientY);
 
         if (!state.zoomAnchor.active) {
           state.targetLogZoom = state.logZoom;
@@ -9082,7 +9501,7 @@
         requestRender();
       }, { passive: false });
 
-      // Double-click: in Select mode edits Note/Shape/Arrow label; otherwise zooms 2x at cursor
+      // Double-click: axes reset Auto-Scale / default window; Select mode edits items; else zooms 2x
       canvas.addEventListener('dblclick', (e) => {
         if (e.shiftKey) return;
         const wx = s2wX(e.clientX);
@@ -9092,7 +9511,6 @@
           const hit = hitTestItem(wx, wy);
           if (hit) {
             if (hit.type === 'image' && hit.natW) {
-              // Gentle PNG upscale guard on double-click (cap at 1.5x natural pixels)
               const maxSharpZ = clampZoom((hit.natW / hit.w) * 1.5);
               const nextZ = state.zoom < maxSharpZ ? Math.min(maxSharpZ, state.zoom * 1.8) : maxSharpZ;
               flyToTarget(wx, wy, nextZ, { noDip: true, title: hit.title || 'Ảnh biểu đồ', subtitle: 'Esc hoặc 0 để lùi về khung' });
@@ -9105,6 +9523,25 @@
             }
             openInlineEditor(hit.id, hit.type === 'arrow' ? 'arrowLabel' : 'body');
             return;
+          }
+          if (state.showDemoCharts && chartInteract.tvMode) {
+            const cHit = hitTestChartRegion(wx, wy);
+            if (cHit && cHit.region === 'yaxis') {
+              const ch = cHit.chart;
+              ch.manualYScale = false;
+              applyChartSlice(cHit.chartIdx, ch.viewStart, ch.viewEnd, { preserveGlobalReplayBar: true });
+              if (typeof showToast === 'function') showToast('Đã bật lại Auto-Scale trục giá');
+              return;
+            }
+            if (cHit && cHit.region === 'xaxis') {
+              const ch = cHit.chart;
+              const total = (ch.allCandles || ch.candles).length;
+              const defCnt = Math.min(total, ch.defaultViewCount || Math.min(90, total));
+              ch.manualYScale = false;
+              applyChartSlice(cHit.chartIdx, Math.max(0, total - defCnt), total - 1, { preserveGlobalReplayBar: true });
+              if (typeof showToast === 'function') showToast(`Đã đặt lại khung ${defCnt} nến gần nhất`);
+              return;
+            }
           }
         }
 
@@ -9133,9 +9570,24 @@
       const btnScenesPanel = document.getElementById('btn-scenes-panel');
       const btnQuickSaveScene = document.getElementById('btn-quick-save-scene');
       const btnTrimPanel = document.getElementById('btn-trim-panel');
+      const btnTvInteract = document.getElementById('btn-tv-interact');
       if (btnScenesPanel) bindBtn(btnScenesPanel, () => toggleScenesPopover());
       if (btnQuickSaveScene) bindBtn(btnQuickSaveScene, () => toggleScenesPopover(true, true));
       if (btnTrimPanel) bindBtn(btnTrimPanel, () => toggleTrimBar());
+      if (btnTvInteract) {
+        btnTvInteract.classList.toggle('active', chartInteract.tvMode);
+        bindBtn(btnTvInteract, () => {
+          chartInteract.tvMode = !chartInteract.tvMode;
+          chartInteract.hover = null;
+          chartInteract.drag = null;
+          btnTvInteract.classList.toggle('active', chartInteract.tvMode);
+          updateCanvasCursorClass(state.shiftHeld ? 'selecting' : null);
+          showToast(chartInteract.tvMode
+            ? 'Đã bật kéo/zoom nến kiểu TradingView (giữ chuột phải để lia bảng)'
+            : 'Đã tắt chế độ TV — cuộn chuột sẽ zoom cả bảng vô cực');
+          requestRender();
+        });
+      }
       bindBtn(ui.progressPill, () => toggleTrimBar());
 
       // Replay Scrubber & Live Candle Trim controls
