@@ -3413,7 +3413,7 @@
             if (direction === 'back') {
               state.barFloat[cIdx] = toBar;
               applyImmediateAnnotationAlpha(cIdx);
-            } else {
+            } else if (opts.fromAutoTour) {
               state.barFloat[cIdx] = fromBar;
               applyImmediateAnnotationAlpha(cIdx);
               const delayMs = typeof rp.replayDelayMs === 'number' ? rp.replayDelayMs : 240;
@@ -3424,6 +3424,10 @@
                 startAt: performance.now() + delayMs,
                 speedMultiplier: rp.speedMultiplier || 1.0,
               };
+            } else {
+              // Manual scene switch: NEVER auto-replay; position cleanly and wait for user Space/Play
+              state.barFloat[cIdx] = fromBar;
+              applyImmediateAnnotationAlpha(cIdx);
             }
           } else if (st.fitAll) {
             for (let c = 0; c < CHARTS.length; c++) {
@@ -5016,41 +5020,42 @@
         targetCtx.lineWidth = Math.max(onePx, 1.2 * z);
         targetCtx.stroke();
 
-        // Card header divider
-        const headerH = chart.plotPad.top * z;
-        targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.12)';
-        targetCtx.lineWidth = 1;
-        targetCtx.beginPath();
-        const hy = snap(sy + headerH - 2 * z);
-        targetCtx.moveTo(sx, hy);
-        targetCtx.lineTo(sx + sw, hy);
-        targetCtx.stroke();
+        // Optional card header (omitted when chart.showHeader === false for ultra-minimal price+candles+volume look)
+        if (chart.showHeader !== false) {
+          const headerH = chart.plotPad.top * z;
+          targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.12)';
+          targetCtx.lineWidth = 1;
+          targetCtx.beginPath();
+          const hy = snap(sy + headerH - 2 * z);
+          targetCtx.moveTo(sx, hy);
+          targetCtx.lineTo(sx + sw, hy);
+          targetCtx.stroke();
 
-        // Header text (rendered directly at live scale -> always crisp)
-        targetCtx.textAlign = 'left';
-        targetCtx.textBaseline = 'top';
-        targetCtx.font = `700 ${Math.max(5, 9.8 * z)}px "JetBrains Mono", monospace`;
-        targetCtx.fillStyle = pal.pillTP;
-        targetCtx.fillText(chart.eyebrow || '', sx + 18 * z, sy + 11 * z);
+          targetCtx.textAlign = 'left';
+          targetCtx.textBaseline = 'top';
+          targetCtx.font = `700 ${Math.max(5, 9.8 * z)}px "JetBrains Mono", monospace`;
+          targetCtx.fillStyle = pal.pillTP;
+          targetCtx.fillText(chart.eyebrow || '', sx + 18 * z, sy + 11 * z);
 
-        targetCtx.font = `700 ${Math.max(6, 15.5 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-        targetCtx.fillStyle = THEME.ink;
-        targetCtx.fillText(chart.title || '', sx + 18 * z, sy + 26 * z);
+          targetCtx.font = `700 ${Math.max(6, 15.5 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+          targetCtx.fillStyle = THEME.ink;
+          targetCtx.fillText(chart.title || '', sx + 18 * z, sy + 26 * z);
 
-        const cdText = chart.countdown ? ` · ${chart.countdown}` : '';
-        const rText = maxBarIdx === chart.endBar
-          ? `${fmtP(curCandleBase.close)}${cdText}`
-          : `${fmtP(liveClose)} · REPLAY #${maxBarIdx + 1}`;
-        targetCtx.font = `700 ${Math.max(5, 10.5 * z)}px "JetBrains Mono", monospace`;
-        const rbw = targetCtx.measureText(rText).width + 20 * z;
-        const rbh = 24 * z;
-        roundRectPath(targetCtx, sx + sw - rbw - 16 * z, sy + 16 * z, rbw, rbh, 7 * z);
-        targetCtx.fillStyle = maxBarIdx === chart.endBar ? THEME.ink : pal.pillTP;
-        targetCtx.fill();
-        targetCtx.fillStyle = '#FAF5E8';
-        targetCtx.textAlign = 'center';
-        targetCtx.textBaseline = 'middle';
-        targetCtx.fillText(rText, sx + sw - rbw / 2 - 16 * z, sy + 28 * z);
+          const cdText = chart.countdown ? ` · ${chart.countdown}` : '';
+          const rText = maxBarIdx === chart.endBar
+            ? `${fmtP(curCandleBase.close)}${cdText}`
+            : `${fmtP(liveClose)} · REPLAY #${maxBarIdx + 1}`;
+          targetCtx.font = `700 ${Math.max(5, 10.5 * z)}px "JetBrains Mono", monospace`;
+          const rbw = targetCtx.measureText(rText).width + 20 * z;
+          const rbh = 24 * z;
+          roundRectPath(targetCtx, sx + sw - rbw - 16 * z, sy + 16 * z, rbw, rbh, 7 * z);
+          targetCtx.fillStyle = maxBarIdx === chart.endBar ? THEME.ink : pal.pillTP;
+          targetCtx.fill();
+          targetCtx.fillStyle = '#FAF5E8';
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          targetCtx.fillText(rText, sx + sw - rbw / 2 - 16 * z, sy + 28 * z);
+        }
 
         // === CLIPPED PLOT AREA ===
         targetCtx.save();
@@ -5247,80 +5252,17 @@
           drawAxisPill(targetCtx, pillX, volPillY, pillW, 21 * z, chart.volPillColor || pal.volBear, '#FAF5E8', volText, null, z);
         }
 
-        targetCtx.textAlign = 'center';
-        targetCtx.textBaseline = 'middle';
-        chart.xTicks.forEach((tk) => {
-          const tx = b2sx(tk.bar);
-          if (tx > psx + 22 * z && tx < yAxisX - 18 * z) {
-            targetCtx.font = `${tk.bold ? 800 : 600} ${Math.max(5, 11.2 * z)}px "JetBrains Mono", monospace`;
-            targetCtx.fillStyle = THEME.ink;
-            targetCtx.fillText(tk.text, tx, xAxisY + 18 * z);
-          }
-        });
-
-        // TradingView-style live Crosshair + OHLCV readout
-        const hov = chartInteract.hover;
-        if (chartInteract.tvMode && hov && hov.chartIdx === chart.index && hov.region === 'plot' && !state.dragging && !state.flight && !chartInteract.drag && !board.dragOp && !board.draft) {
-          const hBar = Math.max(0, Math.min(maxBarIdx, hov.bar));
-          const hPrice = Math.max(chart.pMin, Math.min(chart.pMax, hov.price));
-          const hx = snap(b2sx(hBar));
-          const hy = snap(p2sy(hPrice));
-          const hc = chart.candles[hBar];
-
-          targetCtx.save();
-          targetCtx.beginPath();
-          targetCtx.rect(psx, psy, psw, psh);
-          targetCtx.clip();
-
-          targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.34)';
-          targetCtx.lineWidth = 1;
-          targetCtx.setLineDash([4, 4]);
-          targetCtx.beginPath();
-          targetCtx.moveTo(hx, psy);
-          targetCtx.lineTo(hx, xAxisY);
-          targetCtx.moveTo(psx, hy);
-          targetCtx.lineTo(yAxisX, hy);
-          targetCtx.stroke();
-          targetCtx.setLineDash([]);
-
-          if (hc) {
-            const globalNum = (chart.viewStart || 0) + hBar + 1;
-            const rawV = hc.rawVol !== undefined ? hc.rawVol : hc.vol;
-            const vTxt = rawV >= 1000 ? `${(rawV / 1000).toFixed(2)}K` : `${rawV.toFixed(0)}`;
-            const ohlcLine = `#${globalNum}${hc.label ? ' · ' + hc.label : ''}   O ${fmtP(hc.open)}   H ${fmtP(hc.high)}   L ${fmtP(hc.low)}   C ${fmtP(hc.close)}   Vol ${vTxt}`;
-            const fs = Math.max(8, Math.min(12, 10.5 * z));
-            targetCtx.font = `600 ${fs}px "Roboto Mono", monospace`;
-            const bw = targetCtx.measureText(ohlcLine).width + 14;
-            const bh = fs + 9;
-            roundRectPath(targetCtx, psx + 8, psy + 6, bw, bh, 5);
-            targetCtx.fillStyle = 'rgba(250, 245, 232, 0.90)';
-            targetCtx.fill();
-            targetCtx.strokeStyle = 'rgba(22, 22, 24, 0.14)';
-            targetCtx.lineWidth = 1;
-            targetCtx.stroke();
-            targetCtx.fillStyle = hc.bull ? '#0F766E' : '#813F3D';
-            targetCtx.textAlign = 'left';
-            targetCtx.textBaseline = 'middle';
-            targetCtx.fillText(ohlcLine, psx + 15, psy + 6 + bh * 0.5 + 0.5);
-          }
-          targetCtx.restore();
-
-          // Y-axis crosshair price pill
-          drawAxisPill(targetCtx, pillX, hy, pillW, 20 * z, '#18191C', '#FAF5E8', fmtP(hPrice), null, z);
-
-          // X-axis crosshair time pill
-          if (hc && hc.label) {
-            targetCtx.font = `600 ${Math.max(8, 10.5 * z)}px "Roboto Mono", monospace`;
-            const tw = targetCtx.measureText(hc.label).width + 14;
-            const th = 19 * z;
-            roundRectPath(targetCtx, hx - tw * 0.5, xAxisY + 4 * z, tw, th, 4 * z);
-            targetCtx.fillStyle = '#18191C';
-            targetCtx.fill();
-            targetCtx.fillStyle = '#FAF5E8';
-            targetCtx.textAlign = 'center';
-            targetCtx.textBaseline = 'middle';
-            targetCtx.fillText(hc.label, hx, xAxisY + 4 * z + th * 0.5 + 0.5);
-          }
+        if (chart.showTimeAxis !== false) {
+          targetCtx.textAlign = 'center';
+          targetCtx.textBaseline = 'middle';
+          chart.xTicks.forEach((tk) => {
+            const tx = b2sx(tk.bar);
+            if (tx > psx + 22 * z && tx < yAxisX - 18 * z) {
+              targetCtx.font = `${tk.bold ? 800 : 600} ${Math.max(5, 11.2 * z)}px "JetBrains Mono", monospace`;
+              targetCtx.fillStyle = THEME.ink;
+              targetCtx.fillText(tk.text, tx, xAxisY + 18 * z);
+            }
+          });
         }
 
         targetCtx.restore();
@@ -5400,7 +5342,7 @@
         strokeWidth: 2,
         lineStyle: 'solid',
         radius: 12,
-        route: 'curved',
+        route: 'straight',
         heads: 'end',
       };
 
@@ -6484,27 +6426,22 @@
           id: deckId,
           title: `${parsed.title} (CSV)`,
           kicker: parsed.title.toUpperCase().slice(0, 18),
-          description: `${total} nến thực tế từ ${fileName || 'CSV'} · Cắt ít nến, tua nến & lưu cảnh Zoom`,
+          description: `${total} nến thực tế từ ${fileName || 'CSV'} · Chỉ đường giá, nến & volume`,
           isUserCsvDeck: true,
-          headerBox: { x: -640, y: -448, w: 1280, h: 84 },
-          header: {
-            badge: 'KEYVOLUME · CSV REPLAY',
-            title: parsed.title,
-            pills: [
-              { k: 'TỔNG NẾN', v: String(total), bg: '#7C8490', fg: '#FAF5E8' },
-              { k: 'ĐÓNG CUỐI', v: DECK_UTILS.formatPrice(rawCandles[lastIdx].close, dec), bg: '#161618', fg: '#FAF5E8' },
-            ],
-          },
+          headerBox: null,
+          header: null,
           charts: [
             {
               id: 'csv_main',
               index: 0,
-              eyebrow: 'TRADINGVIEW CSV · REPLAY VECTOR',
+              eyebrow: '',
               title: parsed.title,
               palette: 'classic',
               priceDecimals: dec,
+              showHeader: false,
+              showTimeAxis: false,
               x: -640,
-              y: -340,
+              y: -360,
               w: 1280,
               h: 720,
               defaultViewCount: defaultView,
@@ -6513,7 +6450,7 @@
               volHeightRatio: 0.24,
               volScaleMultiplier: Math.max(1, Math.round(parsed.rawMaxVol || 1000)),
               volPillColor: '#18191C',
-              plotPad: { left: 16, right: 92, top: 56, bottom: 38 },
+              plotPad: { left: 14, right: 90, top: 14, bottom: 14 },
               candles: rawCandles,
               axisPills: [],
               annotations: [],
@@ -6525,32 +6462,12 @@
             {
               id: 'overview',
               badge: 'TOÀN CẢNH',
-              title: 'Toàn cảnh khung đang chọn',
-              subtitle: 'Dùng Cắt / Tua để chọn ít nến hơn · Bấm + Lưu cảnh Zoom',
+              title: 'Toàn cảnh',
+              subtitle: 'Kéo/cuộn nến như TradingView · Bấm Space để Replay khi cần',
               targetChart: 0,
               fitChartIdx: 0,
-              pad: 1.12,
+              pad: 1.10,
               keepBars: true,
-            },
-            {
-              id: 'replay-1',
-              badge: '1.1',
-              title: '1.1 · Replay nửa đầu',
-              subtitle: 'Chạy từ đầu khung tới giữa khung',
-              targetChart: 0,
-              fitChartIdx: 0,
-              pad: 1.12,
-              replay: { chartIdx: 0, fromBar: 0, toBar: Math.max(1, Math.floor((sliceLen - 1) * 0.55)), replayDelayMs: 220, speedMultiplier: 1.0 },
-            },
-            {
-              id: 'replay-2',
-              badge: '1.2',
-              title: '1.2 · Replay đoạn cuối',
-              subtitle: 'Tiếp nối tới cây nến cuối cùng',
-              targetChart: 0,
-              fitChartIdx: 0,
-              pad: 1.12,
-              replay: { chartIdx: 0, fromBar: Math.max(0, Math.floor((sliceLen - 1) * 0.55)), toBar: Math.max(0, sliceLen - 1), replayDelayMs: 220, speedMultiplier: 1.0 },
             },
           ],
         };
@@ -7025,7 +6942,7 @@
       function computeArrowGeometry(arrow) {
         const ep = resolveArrowEndpoints(arrow);
         const { x1, y1, s1, x2, y2, s2 } = ep;
-        const route = arrow.route || 'curved';
+        const route = arrow.route || 'straight';
         const dx = x2 - x1;
         const dy = y2 - y1;
         const dist = Math.hypot(dx, dy);
@@ -8058,7 +7975,7 @@
         fUI.ctxSepArrow.classList.toggle('hidden', !isArrow);
         fUI.ctxArrowGroup.classList.toggle('hidden', !isArrow);
         if (isArrow) {
-          fUI.ctxArrowRoute.value = sel.route || 'curved';
+          fUI.ctxArrowRoute.value = sel.route || 'straight';
           fUI.ctxArrowHeads.value = sel.heads || 'end';
         }
 
@@ -8735,19 +8652,16 @@
           const tool = board.activeTool;
           canvas.setPointerCapture(e.pointerId);
           if (tool === 'arrow') {
-            const snapA = findNearestSnapAnchor(wx, wy, null);
-            const sx = snapA ? snapA.x : wx;
-            const sy = snapA ? snapA.y : wy;
-            board.hoveredSnap = snapA;
+            board.hoveredSnap = null;
             board.draft = {
               id: genId(),
               type: 'arrow',
-              x1: sx, y1: sy,
-              x2: sx, y2: sy,
-              startBind: snapA ? { targetType: snapA.targetType, targetId: snapA.targetId, side: snapA.side } : null,
+              x1: wx, y1: wy,
+              x2: wx, y2: wy,
+              startBind: null,
               endBind: null,
-              route: DEFAULTS.route,
-              baseRoute: DEFAULTS.route,
+              route: 'straight',
+              baseRoute: 'straight',
               heads: DEFAULTS.heads,
               strokeColor: DEFAULTS.strokeColor,
               strokeWidth: DEFAULTS.strokeWidth,
@@ -9021,14 +8935,22 @@
                 d.y2 = locked.y;
               }
               board.alignGuides = isHoriz ? { x: null, y: d.y1 } : { x: d.x1, y: null };
-            } else {
+            } else if (d.fromPort) {
               board.alignGuides = { x: null, y: null };
-              d.route = d.baseRoute || DEFAULTS.route;
+              d.route = d.baseRoute || 'straight';
               const snapE = findNearestSnapAnchor(wx, wy, d.id);
               board.hoveredSnap = snapE;
               d.x2 = snapE ? snapE.x : wx;
               d.y2 = snapE ? snapE.y : wy;
               d.endBind = snapE ? { targetType: snapE.targetType, targetId: snapE.targetId, side: snapE.side } : null;
+            } else {
+              // Freehand arrow: straight from exact start point to exact cursor position
+              board.alignGuides = { x: null, y: null };
+              board.hoveredSnap = null;
+              d.route = 'straight';
+              d.x2 = wx;
+              d.y2 = wy;
+              d.endBind = null;
             }
           } else {
             let dx = wx - d.startX;
@@ -9169,12 +9091,10 @@
           return;
         }
 
-        // Hover snap preview in Arrow tool
+        // Hover snap preview in Arrow tool (disabled for freehand straight arrows)
         if (board.activeTool === 'arrow' && !state.dragging) {
-          const snapA = findNearestSnapAnchor(wx, wy, null);
-          const changed = JSON.stringify(snapA) !== JSON.stringify(board.hoveredSnap);
-          if (changed) {
-            board.hoveredSnap = snapA;
+          if (board.hoveredSnap) {
+            board.hoveredSnap = null;
             requestRender();
           }
           return;
@@ -9212,7 +9132,7 @@
                 chartInteract.hover = computeChartHover(cHit, e.clientX, e.clientY);
                 if (cHit.region === 'yaxis') updateCanvasCursorClass('cursor-ns');
                 else if (cHit.region === 'xaxis') updateCanvasCursorClass('cursor-ew');
-                else updateCanvasCursorClass('cursor-crosshair');
+                else updateCanvasCursorClass('cursor-grab');
                 requestRender();
               } else {
                 if (chartInteract.hover) { chartInteract.hover = null; requestRender(); }
@@ -9262,7 +9182,7 @@
             chartInteract.hover = computeChartHover(cHit, e.clientX, e.clientY);
             if (cHit.region === 'yaxis') updateCanvasCursorClass('cursor-ns');
             else if (cHit.region === 'xaxis') updateCanvasCursorClass('cursor-ew');
-            else updateCanvasCursorClass('cursor-crosshair');
+            else updateCanvasCursorClass('cursor-grab');
           } else {
             chartInteract.hover = null;
             updateCanvasCursorClass(state.shiftHeld ? 'selecting' : null);
@@ -9314,7 +9234,7 @@
               }
             }
 
-            if (len < 16 / state.zoom) {
+            if (len < 6 / state.zoom) {
               d.x2 = d.x1 + 140 / state.zoom;
               d.y2 = d.y1;
               d.endBind = null;
@@ -9733,25 +9653,19 @@
             kicker: (sel.title || 'CSV').toUpperCase().slice(0, 18),
             description: `${total} nến chuyển từ biểu đồ trên bảng`,
             isUserCsvDeck: true,
-            headerBox: { x: -640, y: -448, w: 1280, h: 84 },
-            header: {
-              badge: 'KEYVOLUME · CSV REPLAY',
-              title: sel.title || 'CSV Chart',
-              pills: [
-                { k: 'TỔNG NẾN', v: String(total), bg: '#7C8490', fg: '#FAF5E8' },
-                { k: 'ĐÓNG CUỐI', v: DECK_UTILS.formatPrice(sel.candles[total - 1].close, dec), bg: '#161618', fg: '#FAF5E8' },
-              ],
-            },
+            headerBox: null,
+            header: null,
             charts: [{
-              id: 'csv_main', index: 0, eyebrow: 'TRADINGVIEW CSV · REPLAY VECTOR', title: sel.title || 'CSV Chart',
-              palette: 'classic', priceDecimals: dec, x: -640, y: -340, w: 1280, h: 720,
+              id: 'csv_main', index: 0, eyebrow: '', title: sel.title || 'CSV Chart',
+              palette: 'classic', priceDecimals: dec, showHeader: false, showTimeAxis: false,
+              x: -640, y: -360, w: 1280, h: 720,
               defaultViewCount: Math.min(90, total), rightPadSlots: 10,
               showVolume: Boolean(sel.hasVolume), volHeightRatio: 0.24, volPillColor: '#18191C',
-              plotPad: { left: 16, right: 92, top: 56, bottom: 38 },
+              plotPad: { left: 14, right: 90, top: 14, bottom: 14 },
               candles: sel.candles, axisPills: [], annotations: [],
             }],
             connectors: [], notes: [],
-            stops: [{ id: 'overview', badge: 'TOÀN CẢNH', title: 'Toàn cảnh', subtitle: 'Dùng Cắt / Tua & + Lưu cảnh Zoom', targetChart: 0, fitChartIdx: 0, pad: 1.12, keepBars: true }],
+            stops: [{ id: 'overview', badge: 'TOÀN CẢNH', title: 'Toàn cảnh', subtitle: 'Kéo/cuộn nến như TradingView · Bấm Space để Replay khi cần', targetChart: 0, fitChartIdx: 0, pad: 1.10, keepBars: true }],
           };
           window.registerKeyVolumeDeck(newDeck);
           board.selectedId = null;
