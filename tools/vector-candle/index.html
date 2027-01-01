@@ -515,6 +515,18 @@
       border-radius: 99px;
     }
 
+    .hud-stage-badge {
+      color: var(--bg-cream);
+      background: var(--accent-slate);
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .hud-stage-badge.hidden {
+      display: none;
+    }
+
     .hud-title {
       font-family: var(--font-display);
       font-size: 14px;
@@ -933,6 +945,17 @@
       background: #823136;
       color: #FAF5E8;
       border-color: #823136;
+    }
+
+    .dock-action-btn.tour-active {
+      background: var(--accent-teal);
+      color: #FAF5E8;
+      border-color: var(--accent-teal);
+    }
+
+    .dock-action-btn.tour-active:hover {
+      background: #0B5D57;
+      border-color: #0B5D57;
     }
 
     .dock-action-btn svg {
@@ -1407,7 +1430,8 @@
         <div class="kv-mark">KV</div>
         <div class="hud-info-text">
           <div class="hud-kicker">
-            <span id="stop-counter">01 / 06</span>
+            <span id="stop-counter">01 / 07</span>
+            <span class="hud-stage-badge" id="stage-badge">TOÀN CẢNH</span>
             <span>·</span>
             <span id="kicker-mode">BTCUSDT 15M</span>
             <span class="hud-zoom-badge" id="zoom-readout">100%</span>
@@ -1560,8 +1584,12 @@
       </button>
       <button class="menu-item-btn" id="menu-restore-demo" type="button">
         <span class="menu-item-title">Khôi phục bài mẫu BTCUSDT</span>
-        <span class="menu-item-sub">Hiện lại 2 biểu đồ Vai–Đầu–Vai mặc định</span>
+        <span class="menu-item-sub">Hiện lại bộ bài Vai–Đầu–Vai mặc định</span>
       </button>
+      <div class="saved-lessons-section" id="vector-decks-section">
+        <div class="saved-lessons-heading">Bộ bài Vector (Storyboard)</div>
+        <div class="saved-lessons-list" id="vector-decks-list"></div>
+      </div>
       <div class="saved-lessons-section" id="saved-lessons-section">
         <div class="saved-lessons-heading">Bài đã lưu</div>
         <div class="saved-lessons-list" id="saved-lessons-list"></div>
@@ -1709,6 +1737,13 @@
         </div>
         <input class="setting-slider" id="setting-cam-speed" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
       </div>
+      <div class="setting-row">
+        <div class="setting-label">
+          <label for="setting-tour-dwell">Dừng giữa các bước (Tự chạy)</label>
+          <span class="setting-val" id="setting-tour-dwell-val">1.5s</span>
+        </div>
+        <input class="setting-slider" id="setting-tour-dwell" type="range" min="0.6" max="4.0" step="0.1" value="1.5" />
+      </div>
       <div class="setting-row setting-row-inline" style="margin-bottom:10px;">
         <div>
           <div class="setting-label" style="justify-content:flex-start;">Võng lùi khi nhảy xa</div>
@@ -1724,7 +1759,8 @@
         <span class="kbd">V / T / R / O / A</span><span>Con trỏ / Note / CN / Tròn / Mũi tên</span>
         <span class="kbd">Shift + Kéo</span><span>Khoanh vùng zoom / khóa thẳng mũi tên</span>
         <span class="kbd">Click đúp</span><span>Sửa chữ hoặc Zoom 2× đúng vị trí chuột</span>
-        <span class="kbd">1 – 5</span><span>Nhảy thẳng tới biểu đồ / vùng</span>
+        <span class="kbd">1 – 9</span><span>Nhảy thẳng tới từng bước / nhóm</span>
+        <span class="kbd">P</span><span>Bật / tắt Tự chạy (Zoom + Replay)</span>
         <span class="kbd">0 / Esc</span><span>Lùi khung biểu đồ → toàn cảnh</span>
         <span class="kbd">U / Shift+H</span><span>Ẩn / hiện toàn bộ thanh điều khiển</span>
       </div>
@@ -1740,7 +1776,7 @@
     <div class="kv-toast" id="kv-toast" role="status" aria-live="polite"></div>
 
     <div class="hud-hint" id="hud-hint">
-      Giữ chuột phải: Lia bảng &nbsp;·&nbsp; V Con trỏ &nbsp;·&nbsp; T Note &nbsp;·&nbsp; R Hình CN &nbsp;·&nbsp; O Tròn &nbsp;·&nbsp; A Mũi tên &nbsp;·&nbsp; ←/→ Trượt &nbsp;·&nbsp; Space Replay &nbsp;·&nbsp; U Ẩn UI
+      Giữ chuột phải: Lia bảng &nbsp;·&nbsp; ←/→ Zoom + Replay bước &nbsp;·&nbsp; P Tự chạy &nbsp;·&nbsp; Space Chạy/Dừng &nbsp;·&nbsp; V/T/R/O/A Vẽ &nbsp;·&nbsp; U Ẩn UI
     </div>
 
     <div class="hud-card hud-bottom" role="toolbar" aria-label="Điều khiển bảng vô hạn">
@@ -1774,6 +1810,11 @@
           <span id="space-action-icon"></span>
           <span id="space-action-label">Chạy</span>
           <span class="kbd" style="background:rgba(255,255,255,0.2);border-color:rgba(255,255,255,0.28);color:#FAF5E8;">Space</span>
+        </button>
+        <button class="dock-action-btn" id="btn-auto-tour" type="button" title="Tự chạy Zoom + Replay lần lượt qua các nhóm (P)">
+          <span id="auto-tour-icon"></span>
+          <span id="auto-tour-label">Tự chạy</span>
+          <span class="kbd">P</span>
         </button>
         <button class="speed-btn" id="btn-speed" type="button" title="Đổi tốc độ Replay">1×</button>
         <span class="progress-pill" id="progress-pill">114/114</span>
@@ -1810,6 +1851,8 @@
     </button>
   </div>
 
+  <script src="./decks/registry.js"></script>
+  <script src="./decks/btcusdt-ihs-demo.js"></script>
   <script>
     (() => {
       'use strict';
@@ -1867,337 +1910,89 @@
       };
 
       // ============================================================
-      // 2. DETERMINISTIC HIGH-FIDELITY BTCUSDT 15m CANDLES (0..113)
-      //    Bar 0 = 09:00, Bar 12 = 12:00, Bar 36 = 18:00,
-      //    Bar 60 = 29 (00:00), Bar 84 = 06:00, Bar 108 = 12:00
+      // 2. DYNAMIC VECTOR DECK STATE (Loaded from ./decks/*.js)
       // ============================================================
-      function mulberry32(seed) {
-        let a = seed >>> 0;
-        return () => {
-          a |= 0;
-          a = (a + 0x6D2B79F5) | 0;
-          let t = Math.imul(a ^ (a >>> 15), 1 | a);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      }
+      const CHART_PALETTES = {
+        classic: {
+          cardBg: '#FAF5E8',
+          cardBorder: 'rgba(22, 22, 24, 0.22)',
+          cardRim: 'rgba(38, 30, 18, 0.08)',
+          chartGrid: 'rgba(130, 118, 96, 0.065)',
+          axisLine: 'rgba(22, 22, 24, 0.34)',
+          axisText: '#232220',
+          bullBody: '#FAF5E8',
+          bullBorder: '#161618',
+          bearBody: '#161618',
+          bullWick: '#161618',
+          bearWick: '#161618',
+          volBull: '#2B5F3B',
+          volBear: '#181A1D',
+          tpZone: 'rgba(116, 134, 152, 0.32)',
+          tpReached: 'rgba(92, 114, 140, 0.24)',
+          slZone: 'rgba(176, 96, 96, 0.28)',
+          pillTP: '#3F5D7A',
+          pillPrice: '#18191C',
+          pillSL: '#8D3E42',
+          badgeBg: '#FAF5E8',
+          badgeBorder: '#181818',
+          badgeText: '#2B4E70',
+        },
+        'tv-green-red': {
+          cardBg: '#FAF5E8',
+          cardBorder: 'rgba(22, 22, 24, 0.22)',
+          cardRim: 'rgba(38, 30, 18, 0.08)',
+          chartGrid: 'rgba(130, 118, 96, 0.065)',
+          axisLine: 'rgba(22, 22, 24, 0.34)',
+          axisText: '#232220',
+          bullBody: '#26A69A',
+          bullBorder: '#1E857B',
+          bearBody: '#EF5350',
+          bullWick: '#1E857B',
+          bearWick: '#D03C39',
+          volBull: 'rgba(38, 166, 154, 0.55)',
+          volBear: 'rgba(239, 83, 80, 0.55)',
+          tpZone: 'rgba(38, 166, 154, 0.24)',
+          tpReached: 'rgba(38, 166, 154, 0.16)',
+          slZone: 'rgba(239, 83, 80, 0.24)',
+          pillTP: '#1E857B',
+          pillPrice: '#18191C',
+          pillSL: '#C63D3A',
+          badgeBg: '#FAF5E8',
+          badgeBorder: '#181818',
+          badgeText: '#1E5B56',
+        },
+      };
 
-      function buildMasterCandles() {
-        const rand = mulberry32(20270101);
-        const total = 114;
-
-        // Hand-tuned close anchors capturing exact visual rhythm of both screenshots
-        const anchors = [
-          [0, 48940],
-          [3, 48720],
-          [6, 48520],
-          [9, 48440],
-          [11, 48248], // Left Shoulder low zone (Vai)
-          [13, 48345],
-          [15, 48415],
-          [17, 48455], // Neckline Peak 1
-          [19, 48395],
-          [21, 48025], // Steep drop climax black volume bar
-          [23, 47865],
-          [25, 47695], // Head low zone (Đầu)
-          [27, 47980],
-          [29, 48250],
-          [31, 48390], // Neckline Peak 2
-          [34, 48230],
-          [37, 48155],
-          [39, 48225],
-          [41, 48095], // Right Shoulder low zone (Vai)
-          [43, 48260],
-          [45, 48410],
-          [46, 48620], // Breakout surge green vol
-          [47, 48810],
-          [48, 48920], // Breakout peak (^)
-          [50, 48630],
-          [52, 48565],
-          [54, 48650],
-          [56, 48890], // Secondary high spike
-          [58, 48535], // Pullback toward support / Entry box start
-          [59, 48555],
-          [60, 48295], // Retest + SFP sweep bar (wick to 48,142)
-          [61, 48520], // Strong bounce back
-          [63, 48590],
-          [66, 48640],
-          [69, 48505],
-          [71, 48465],
-          [73, 48605],
-          [74, 48672.7], // Chart 1 exact final close
-          [76, 48635],
-          [78, 48680],
-          [81, 48645],
-          [83, 48735], // Near 06:00 higher low push
-          [86, 48705],
-          [89, 48785],
-          [92, 48920],
-          [95, 49080],
-          [97, 49145], // Strong expansion near 49,255 wick
-          [99, 48990],
-          [101, 48910],
-          [103, 48965],
-          [105, 48935],
-          [107, 49095],
-          [109, 49185], // Past 12:00 push
-          [111, 49130],
-          [112, 49155],
-          [113, 49112.9], // Chart 2 exact final close
-        ];
-
-        const interpClose = (i) => {
-          for (let k = 0; k < anchors.length - 1; k++) {
-            const [i0, p0] = anchors[k];
-            const [i1, p1] = anchors[k + 1];
-            if (i >= i0 && i <= i1) {
-              const t = i1 === i0 ? 0 : (i - i0) / (i1 - i0);
-              const s = t * t * (3 - 2 * t);
-              return p0 + (p1 - p0) * s;
-            }
-          }
-          return anchors[anchors.length - 1][1];
-        };
-
-        const candles = [];
-        let prevClose = 48970;
-
-        for (let i = 0; i < total; i++) {
-          const target = interpClose(i);
-          let open = prevClose;
-          let close = target + (i === 74 || i === 113 ? 0 : (rand() - 0.5) * 85);
-
-          // Ensure clear alternating candlestick texture
-          if (Math.abs(close - open) < 18) {
-            close += (rand() > 0.5 ? 1 : -1) * (25 + rand() * 30);
-          }
-
-          let high = Math.max(open, close) + 18 + rand() * 82;
-          let low = Math.min(open, close) - 18 - rand() * 82;
-
-          // Base volume (normalized scale roughly matching screenshot proportions)
-          let vol = 0.08 + rand() * 0.24;
-
-          // Fine-tune key structural bars to match screenshots precisely
-          if (i === 0) {
-            open = 49015; close = 48880; high = 49065; low = 48820; vol = 0.34;
-          } else if (i === 2) {
-            high = Math.max(high, 48870); vol = 0.30;
-          } else if (i === 11) {
-            // Left Shoulder ("Vai") exact pivot low
-            open = 48345; close = 48285; high = 48375; low = 48200; vol = 0.26;
-          } else if (i === 17) {
-            // Neckline Peak 1
-            open = 48370; close = 48445; high = 48470; low = 48345; vol = 0.21;
-          } else if (i === 20) {
-            open = 48415; close = 48195; high = 48430; low = 48140; vol = 0.42;
-          } else if (i === 21) {
-            // Selling Climax black bar — tallest volume spike in both charts!
-            open = 48210; close = 47935; high = 48235; low = 47845; vol = 1.00;
-          } else if (i === 22) {
-            open = 47940; close = 48025; high = 48070; low = 47805; vol = 0.56;
-          } else if (i === 23) {
-            open = 48025; close = 47835; high = 48050; low = 47745; vol = 0.49;
-          } else if (i === 24) {
-            open = 47840; close = 47715; high = 47880; low = 47660; vol = 0.44;
-          } else if (i === 25) {
-            // Head ("Đầu") exact pivot low
-            open = 47735; close = 47790; high = 47890; low = 47615; vol = 0.36;
-          } else if (i === 26) {
-            open = 47790; close = 47965; high = 48010; low = 47755; vol = 0.32;
-          } else if (i === 28) {
-            vol = 0.48;
-          } else if (i === 31) {
-            // Neckline Peak 2
-            open = 48290; close = 48385; high = 48415; low = 48265; vol = 0.25;
-          } else if (i === 38) {
-            high = Math.max(high, 48390);
-          } else if (i === 41) {
-            // Right Shoulder ("Vai") exact pivot low
-            open = 48175; close = 48105; high = 48205; low = 48015; vol = 0.22;
-          } else if (i === 42) {
-            open = 48105; close = 48250; high = 48295; low = 48085; vol = 0.24;
-          } else if (i === 46) {
-            open = 48370; close = 48595; high = 48640; low = 48345; vol = 0.46;
-          } else if (i === 47) {
-            // Breakout Green Volume Surge (2nd tallest spike)
-            open = 48595; close = 48820; high = 48885; low = 48565; vol = 0.80;
-          } else if (i === 48) {
-            // Breakout peak where arrow ends
-            open = 48820; close = 48895; high = 48965; low = 48750; vol = 0.42;
-          } else if (i === 50) {
-            open = 48755; close = 48565; high = 48785; low = 48445; vol = 0.38;
-          } else if (i === 51) {
-            vol = 0.50;
-          } else if (i === 55) {
-            open = 48645; close = 48845; high = 48895; low = 48615; vol = 0.36;
-          } else if (i === 56) {
-            open = 48845; close = 48810; high = 48935; low = 48680; vol = 0.31;
-          } else if (i === 58) {
-            open = 48660; close = 48515; high = 48695; low = 48450; vol = 0.28;
-          } else if (i === 59) {
-            open = 48515; close = 48470; high = 48610; low = 48395; vol = 0.22;
-          } else if (i === 60) {
-            // Retest + SFP sweep wick below 48,271.8 (above SL 48,058.6)
-            open = 48470; close = 48295; high = 48495; low = 48142; vol = 0.35;
-          } else if (i === 61) {
-            // Reversal candle confirming SFP
-            open = 48295; close = 48525; high = 48580; low = 48275; vol = 0.27;
-          } else if (i === 66) {
-            high = Math.max(high, 48735);
-          } else if (i === 71) {
-            low = Math.min(low, 48410);
-          } else if (i === 74) {
-            // Exact Chart 1 final candle: 48,672.7 (bullish, green vol pill 2.02K)
-            open = 48565; close = 48672.7; high = 48775; low = 48530; vol = 0.21;
-          } else if (i === 75) {
-            open = 48672.7; close = 48605; high = 48720; low = 48555; vol = 0.14;
-          } else if (i === 80) {
-            low = Math.min(low, 48535);
-          } else if (i === 88) {
-            high = Math.max(high, 48910); vol = 0.39;
-          } else if (i === 96) {
-            open = 49020; close = 49165; high = 49255; low = 48995; vol = 0.34;
-          } else if (i === 97) {
-            open = 49165; close = 49060; high = 49205; low = 48940; vol = 0.24;
-          } else if (i === 100) {
-            low = Math.min(low, 48825);
-          } else if (i === 109) {
-            open = 49080; close = 49195; high = 49245; low = 49055; vol = 0.26;
-          } else if (i === 113) {
-            // Exact Chart 2 final candle: 49,112.9 (bearish, dark vol pill 337)
-            open = 49160; close = 49112.9; high = 49190; low = 49065; vol = 0.11;
-          }
-
-          // Keep highs/lows valid and clamp non-climax bars so volume stays readable
-          high = Math.max(high, open, close);
-          low = Math.min(low, open, close);
-          if (i !== 21 && i !== 47 && i !== 22 && i !== 23 && i !== 28 && i !== 51) {
-            vol = Math.min(vol, 0.42);
-          }
-          if (i >= 62 && i !== 88) {
-            vol = Math.min(vol, 0.27);
-          }
-          if (i >= 75 && i !== 88 && i !== 96) {
-            vol = 0.06 + rand() * 0.16;
-          }
-
-          const mins = (9 * 60) + i * 15;
-          const dayOffset = Math.floor(mins / (24 * 60));
-          const hh = String(Math.floor((mins % (24 * 60)) / 60)).padStart(2, '0');
-          const mm = String(mins % 60).padStart(2, '0');
-
-          candles.push({
-            idx: i,
-            open,
-            high,
-            low,
-            close,
-            vol,
-            bull: close >= open,
-            label: dayOffset > 0 && hh === '00' && mm === '00' ? '29' : `${hh}:${mm}`,
-            isDay: dayOffset > 0 && hh === '00' && mm === '00',
-          });
-
-          prevClose = close;
+      function getChartPalette(chart) {
+        if (chart && typeof chart.palette === 'object' && chart.palette !== null) {
+          return { ...CHART_PALETTES.classic, ...chart.palette };
         }
-        return candles;
+        return CHART_PALETTES[chart && chart.palette] || CHART_PALETTES.classic;
       }
 
-      const MASTER_CANDLES = buildMasterCandles();
+      const DECK_UTILS = window.KV_DECK_UTILS || {
+        formatPrice: (v, d = 1) => Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }),
+        normalizeCandles: (arr) => Array.isArray(arr) ? arr : [],
+      };
 
-      // ============================================================
-      // 3. BOARD LAYOUT & CHART DEFINITIONS (World Coordinates)
-      // ============================================================
-      const HEADER_BOX = { x: -1000, y: -432, w: 2000, h: 88 };
-
-      const CHARTS = [
-        {
-          id: 'chart1',
-          index: 0,
-          eyebrow: '01 · THIẾT LẬP & ĐIỂM VÀO LỆNH',
-          title: 'BTCUSDT 15m — Trước khi mở rộng',
-          badgeRight: '48,672.7  ·  00:14',
-          x: -1000,
-          y: -310,
-          w: 920,
-          h: 680,
-          startBar: 0,
-          endBar: SETUP.chart1End, // 74
-          totalBars: 75,
-          rightPadSlots: 17,
-          pMin: 46250,
-          pMax: 50120,
-          yTicks: [49600, 49200, 48800, 48400, 47600, 47200, 46800],
-          xTicks: [
-            { bar: 12, text: '12:00', bold: false },
-            { bar: 36, text: '18:00', bold: false },
-            { bar: 60, text: '29', bold: true },
-          ],
-          volHeightRatio: 0.225,
-          volPillText: '2.02K',
-          volPillColor: THEME.pillVolBull,
-          countdown: '00:14',
-          // Annotation anchor positions (exact bar indices & prices)
-          neckline: { b1: 16.2, p1: 48472, b2: 49.0, p2: 48292, labelBar: 27.5, labelOffsetPx: -13 },
-          retLine: { b1: 54.0, b2: 74 + 16.2, p: SETUP.entry },
-          // Relative offsets in world units from pivot dot to pill badge center
-          badges: {
-            vai1: { bar: 11, price: 48200, dx: 0, dy: 48, text: 'Vai' },
-            dau:  { bar: 25, price: 47615, dx: 0, dy: 46, text: 'Đầu' },
-            vai2: { bar: 41, price: 48015, dx: 0, dy: 48, text: 'Vai' },
-            sfp:  { bar: 60, price: 48142, dx: 62, dy: 56, text: 'Retest + SFP' },
-          },
-          plotPad: { left: 16, right: 86, top: 56, bottom: 38 },
-        },
-        {
-          id: 'chart2',
-          index: 1,
-          eyebrow: '02 · XÁC NHẬN & MỞ RỘNG XU HƯỚNG',
-          title: 'BTCUSDT 15m — Tiếp diễn sau +9 giờ',
-          badgeRight: '49,112.9  ·  08:48',
-          x: 80,
-          y: -310,
-          w: 920,
-          h: 680,
-          startBar: 0,
-          endBar: SETUP.chart2End, // 113
-          totalBars: 114,
-          rightPadSlots: 9,
-          pMin: 45840,
-          pMax: 50120,
-          yTicks: [49600, 48800, 48400, 47600, 47200, 46800, 46400, 46000],
-          xTicks: [
-            { bar: 12, text: '12:00', bold: false },
-            { bar: 36, text: '18:00', bold: false },
-            { bar: 60, text: '29', bold: true },
-            { bar: 84, text: '06:00', bold: false },
-            { bar: 108, text: '12:00', bold: false },
-          ],
-          volHeightRatio: 0.275,
-          volPillText: '337',
-          volPillColor: THEME.pillVolBear,
-          countdown: '08:48',
-          neckline: { b1: 16.2, p1: 48472, b2: 49.0, p2: 48292, labelBar: 27.5, labelOffsetPx: -13 },
-          retLine: { b1: 54.0, b2: 113 + 8.5, p: SETUP.entry },
-          badges: {
-            vai1: { bar: 11, price: 48200, dx: 0, dy: 48, text: 'Vai' },
-            dau:  { bar: 25, price: 47615, dx: 0, dy: 50, text: 'Đầu' },
-            vai2: { bar: 41, price: 48015, dx: 0, dy: 48, text: 'Vai' },
-            sfp:  { bar: 60, price: 48142, dx: 64, dy: 52, text: 'Retest + SFP' },
-          },
-          plotPad: { left: 16, right: 86, top: 56, bottom: 38 },
-        },
-      ];
+      let activeDeck = null;
+      let HEADER_BOX = null;
+      let CHARTS = [];
+      let NOTES = [];
+      let CONNECTORS = [];
+      let STOPS = [];
+      let ANNOTATION_TOTAL = 0;
 
       // Helper to convert bar/price to world coordinates inside a chart
       function getChartPlot(chart) {
-        const px = chart.x + chart.plotPad.left;
-        const py = chart.y + chart.plotPad.top;
-        const pw = chart.w - chart.plotPad.left - chart.plotPad.right;
-        const ph = chart.h - chart.plotPad.top - chart.plotPad.bottom;
-        const totalSlots = chart.totalBars + chart.rightPadSlots;
-        const slotW = pw / totalSlots;
+        const pad = chart.plotPad || { left: 16, right: 86, top: 56, bottom: 38 };
+        const px = chart.x + pad.left;
+        const py = chart.y + pad.top;
+        const pw = chart.w - pad.left - pad.right;
+        const ph = chart.h - pad.top - pad.bottom;
+        const totalSlots = (chart.totalBars || chart.candles.length) + (chart.rightPadSlots || 8);
+        const slotW = pw / Math.max(1, totalSlots);
+        const span = Math.max(1e-9, chart.pMax - chart.pMin);
         return {
           x: px,
           y: py,
@@ -2205,33 +2000,12 @@
           h: ph,
           slotW,
           barToX: (bar) => px + (bar + 0.5) * slotW,
-          priceToY: (p) => py + (1 - (p - chart.pMin) / (chart.pMax - chart.pMin)) * ph,
+          priceToY: (p) => py + (1 - (p - chart.pMin) / span) * ph,
         };
       }
 
-      const NOTES = [
-        {
-          x: -1000, y: 404, w: 640, h: 90,
-          num: '01',
-          title: 'Vai–Đầu–Vai & Selling Climax',
-          body: 'Đỉnh bán tháo (volume đen cao nhất) tạo Đầu @ 47,615. Volume giảm dần ở Vai phải xác nhận lực cung cạn kiệt trước khi bứt phá Neckline.',
-        },
-        {
-          x: -320, y: 404, w: 640, h: 90,
-          num: '02',
-          title: 'Retest + SFP tại 48,271.8',
-          body: 'Giá quét thanh khoản xuống 48,142 dưới vùng hỗ trợ ngang nhưng không chạm SL 48,058.6, rút râu mạnh xác nhận điểm vào lệnh tối ưu.',
-        },
-        {
-          x: 360, y: 404, w: 640, h: 90,
-          num: '03',
-          title: 'Mở rộng xu hướng R:R 1 : 7.88',
-          body: 'Sau +9 giờ, giá giữ vững đáy cao hơn quanh 48,570 và bứt lên 49,112.9 (+3.9R mở rộng), hướng về mục tiêu thanh khoản TP 49,952.2.',
-        },
-      ];
-
       // ============================================================
-      // 4. PREZI CAMERA STOPS (World Bounding Boxes)
+      // 4. PREZI CAMERA STOPS (Resolved from active deck)
       // ============================================================
       function rectStopFromChart(id, title, subtitle, targetChart, chart, barA, barB, pLow, pHigh, pad) {
         const plot = getChartPlot(chart);
@@ -2243,85 +2017,78 @@
           id, title, subtitle, targetChart,
           cx: (x1 + x2) / 2,
           cy: (y1 + y2) / 2,
-          w: Math.abs(x2 - x1),
-          h: Math.abs(y2 - y1),
-          pad,
+          w: Math.max(60, Math.abs(x2 - x1)),
+          h: Math.max(60, Math.abs(y2 - y1)),
+          pad: pad || 1.15,
         };
       }
 
-      const STOPS = [
-        {
-          id: 'overview',
-          title: 'Toàn cảnh',
-          subtitle: 'Vai–Đầu–Vai đảo chiều & Retest SFP · R:R 1:7.88',
-          targetChart: -1,
-          cx: 0,
-          cy: 30,
-          w: 2040,
-          h: 950,
-          pad: 1.12,
-        },
-        {
-          id: 'chart1',
-          title: 'Biểu đồ 1 · Thiết lập',
-          subtitle: 'Toàn bộ cấu trúc trước điểm mở rộng (48,672.7)',
-          targetChart: 0,
-          cx: CHARTS[0].x + CHARTS[0].w / 2,
-          cy: CHARTS[0].y + CHARTS[0].h / 2,
-          w: CHARTS[0].w,
-          h: CHARTS[0].h,
-          pad: 1.12,
-        },
-        rectStopFromChart(
-          'pattern',
-          'Cấu trúc Vai–Đầu–Vai',
-          'Climax volume tại Đầu (47,615) & bứt phá Neckline',
-          0,
-          CHARTS[0],
-          4, 52, 46950, 49120, 1.15
-        ),
-        rectStopFromChart(
-          'sfp',
-          'Điểm vào Retest + SFP',
-          'Quét râu 48,142 dưới 48,271.8 · Giữ SL 48,058.6',
-          0,
-          CHARTS[0],
-          49, 86, 47840, 49080, 1.18
-        ),
-        {
-          id: 'chart2',
-          title: 'Biểu đồ 2 · Tiếp diễn',
-          subtitle: 'Xác nhận sau +9 giờ · Đóng nến 49,112.9',
-          targetChart: 1,
-          cx: CHARTS[1].x + CHARTS[1].w / 2,
-          cy: CHARTS[1].y + CHARTS[1].h / 2,
-          w: CHARTS[1].w,
-          h: CHARTS[1].h,
-          pad: 1.12,
-        },
-        rectStopFromChart(
-          'expansion',
-          'Mở rộng & R:R 1 : 7.88',
-          'Đẩy mạnh trong vùng xanh hướng về TP 49,952.2',
-          1,
-          CHARTS[1],
-          54, 121, 47920, 50040, 1.14
-        ),
-      ];
+      function computeAllDeckBounds() {
+        const boxes = [];
+        if (HEADER_BOX) boxes.push(HEADER_BOX);
+        for (const ch of CHARTS) boxes.push({ x: ch.x, y: ch.y, w: ch.w, h: ch.h });
+        for (const n of NOTES) boxes.push({ x: n.x, y: n.y, w: n.w, h: n.h });
+        if (boxes.length === 0) return { x: -500, y: -300, w: 1000, h: 600 };
+        const x1 = Math.min(...boxes.map((b) => b.x));
+        const y1 = Math.min(...boxes.map((b) => b.y));
+        const x2 = Math.max(...boxes.map((b) => b.x + b.w));
+        const y2 = Math.max(...boxes.map((b) => b.y + b.h));
+        return { x: x1, y: y1, w: Math.max(120, x2 - x1), h: Math.max(120, y2 - y1) };
+      }
+
+      function resolveStopGeometry(rawStop) {
+        const base = { ...rawStop };
+        if (rawStop.focus && CHARTS[rawStop.focus.chartIdx]) {
+          const f = rawStop.focus;
+          const ch = CHARTS[f.chartIdx];
+          const rect = rectStopFromChart(
+            rawStop.id,
+            rawStop.title,
+            rawStop.subtitle,
+            typeof rawStop.targetChart === 'number' ? rawStop.targetChart : f.chartIdx,
+            ch,
+            f.barA,
+            f.barB,
+            f.pLow,
+            f.pHigh,
+            f.pad || rawStop.pad || 1.15
+          );
+          return { ...base, ...rect };
+        }
+        if (typeof rawStop.fitChartIdx === 'number' && CHARTS[rawStop.fitChartIdx]) {
+          const ch = CHARTS[rawStop.fitChartIdx];
+          return {
+            ...base,
+            targetChart: typeof rawStop.targetChart === 'number' ? rawStop.targetChart : rawStop.fitChartIdx,
+            cx: ch.x + ch.w * 0.5,
+            cy: ch.y + ch.h * 0.5,
+            w: ch.w,
+            h: ch.h,
+            pad: rawStop.pad || 1.12,
+          };
+        }
+        if (rawStop.fitAll || (rawStop.cx === undefined && rawStop.w === undefined)) {
+          const b = computeAllDeckBounds();
+          return {
+            ...base,
+            targetChart: typeof rawStop.targetChart === 'number' ? rawStop.targetChart : -1,
+            cx: b.x + b.w * 0.5,
+            cy: b.y + b.h * 0.5,
+            w: b.w,
+            h: b.h,
+            pad: rawStop.pad || 1.12,
+          };
+        }
+        return {
+          ...base,
+          targetChart: typeof rawStop.targetChart === 'number' ? rawStop.targetChart : -1,
+          pad: rawStop.pad || 1.12,
+        };
+      }
 
       // ============================================================
       // 5. STATE
       // ============================================================
-      const ANNOTATION_TOTAL = 7;
-      // Annotation order:
-      // 1: Left Shoulder ("Vai")
-      // 2: Head ("Đầu")
-      // 3: Right Shoulder ("Vai")
-      // 4: Neckline trendline + label
-      // 5: Breakout surge arrow
-      // 6: Retest line + "Retest + SFP" badge
-      // 7: Long R:R Position Box (TP / SL / Entry)
-      const ANNOTATION_TRIGGERS = [11, 25, 41, 45, 48, 60, 62];
       const SPEEDS = [0.5, 1, 2, 4];
       const MIN_ZOOM = 0.15;
       const MAX_ZOOM = 8.0;
@@ -2368,9 +2135,10 @@
         // Camera motion flag (for smooth grid glide while moving, snapped when idle)
         isMoving: false,
 
-        // Camera settings (hidden cleanly with H)
+        // Camera settings (hidden cleanly with U / Shift+H)
         settings: {
           camSpeed: 1.0,
+          tourDwell: 1.5,
           allowFarDip: true,
           open: false,
         },
@@ -2381,22 +2149,26 @@
         showDemoCharts: true,
         upscaledImageId: null,
 
-        // Replay state
+        // Replay state (per active deck chart)
         playing: false,
         speedIdx: 1, // 1x
-        barFloat: [SETUP.chart1End, SETUP.chart2End], // currently revealed bar (float) per chart
-        seqQueue: [], // for overview sequential playback
+        barFloat: [],
+        barTarget: [],
+        seqQueue: [],
+        pendingReplay: null, // { chartIdx, fromBar, toBar, startAt, speedMultiplier }
+        activeReplaySpeedMul: 1.0,
+
+        // Auto-Tour state (Zoom + Progressive Replay across grouped stops)
+        autoTour: {
+          active: false,
+          phase: 'idle', // 'idle' | 'flying' | 'replaying' | 'dwelling'
+          waitUntil: 0,
+        },
 
         // Annotations: current animated alpha (0..1) and target alpha (0 or 1) per chart
-        annotStep: ANNOTATION_TOTAL, // used in 'annotations' mode (0..7)
-        annotAlpha: [
-          new Array(ANNOTATION_TOTAL).fill(1),
-          new Array(ANNOTATION_TOTAL).fill(1),
-        ],
-        annotTarget: [
-          new Array(ANNOTATION_TOTAL).fill(1),
-          new Array(ANNOTATION_TOTAL).fill(1),
-        ],
+        annotStep: 0,
+        annotAlpha: [],
+        annotTarget: [],
 
         // Hover / raf tracking
         needsRender: true,
@@ -2407,15 +2179,20 @@
       // Cache previous HUD strings to avoid redundant DOM mutations every frame
       const hudCache = {
         stopCounter: '',
+        stageBadge: '',
+        stageBadgeHidden: false,
         zoomReadout: '',
         stopTitle: '',
         stopSubtitle: '',
         progressPill: '',
         spaceLabel: '',
         spaceIcon: '',
+        tourLabel: '',
+        tourIcon: '',
         speedText: '',
         speedDisplay: '',
         camSpeedVal: '',
+        tourDwellVal: '',
       };
 
       // ============================================================
@@ -2426,6 +2203,7 @@
 
       const ui = {
         stopCounter: document.getElementById('stop-counter'),
+        stageBadge: document.getElementById('stage-badge'),
         zoomReadout: document.getElementById('zoom-readout'),
         stopTitle: document.getElementById('stop-title'),
         stopSubtitle: document.getElementById('stop-subtitle'),
@@ -2437,6 +2215,9 @@
         btnSpaceAction: document.getElementById('btn-space-action'),
         spaceActionIcon: document.getElementById('space-action-icon'),
         spaceActionLabel: document.getElementById('space-action-label'),
+        btnAutoTour: document.getElementById('btn-auto-tour'),
+        autoTourIcon: document.getElementById('auto-tour-icon'),
+        autoTourLabel: document.getElementById('auto-tour-label'),
         btnSpeed: document.getElementById('btn-speed'),
         progressPill: document.getElementById('progress-pill'),
         btnReset: document.getElementById('btn-reset'),
@@ -2445,35 +2226,168 @@
         settingsPopover: document.getElementById('settings-popover'),
         settingCamSpeed: document.getElementById('setting-cam-speed'),
         settingCamSpeedVal: document.getElementById('setting-cam-speed-val'),
+        settingTourDwell: document.getElementById('setting-tour-dwell'),
+        settingTourDwellVal: document.getElementById('setting-tour-dwell-val'),
         settingDipToggle: document.getElementById('setting-dip-toggle'),
         btnFullscreen: document.getElementById('btn-fullscreen'),
         btnHideUI: document.getElementById('btn-hide-ui'),
         btnRestoreUI: document.getElementById('hud-restore-btn'),
       };
 
-      // Build stop dots
-      const stopDotButtons = STOPS.map((stop, idx) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'stop-dot' + (idx === 0 ? ' active' : '');
-        b.title = `${idx + 1}. ${stop.title}`;
-        b.setAttribute('aria-label', stop.title);
-        b.addEventListener('click', (e) => {
-          e.currentTarget.blur();
-          flyToStop(idx);
+      let stopDotButtons = [];
+
+      function rebuildStopDots() {
+        ui.stopDots.innerHTML = '';
+        stopDotButtons = STOPS.map((stop, idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'stop-dot' + (!state.customViewTitle && idx === state.stopIdx ? ' active' : '');
+          const badgePrefix = stop.badge ? `[${stop.badge}] ` : '';
+          b.title = `${idx + 1}. ${badgePrefix}${stop.title}`;
+          b.setAttribute('aria-label', stop.title);
+          b.addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            flyToStop(idx);
+          });
+          ui.stopDots.appendChild(b);
+          return b;
         });
-        ui.stopDots.appendChild(b);
-        return b;
-      });
+      }
+
+      function syncDeckUrl(deckId) {
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.get('lesson')) return;
+          if (deckId) url.searchParams.set('deck', deckId);
+          else url.searchParams.delete('deck');
+          window.history.replaceState(null, '', url.toString());
+        } catch (_) {}
+      }
+
+      function renderVectorDecksPopover() {
+        const listEl = typeof fUI !== 'undefined' && fUI.vectorDecksList;
+        if (!listEl) return;
+        const decks = Array.isArray(window.KV_VECTOR_DECKS) ? window.KV_VECTOR_DECKS : [];
+        listEl.innerHTML = '';
+        if (decks.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'padding:6px 8px;font-size:11px;color:var(--ink-muted);';
+          empty.textContent = 'Chưa có bộ bài Vector nào';
+          listEl.appendChild(empty);
+          return;
+        }
+        decks.forEach((deck) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = Boolean(activeDeck && activeDeck.id === deck.id && state.showDemoCharts);
+          btn.className = 'saved-lesson-row' + (isActive ? ' active' : '');
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'saved-lesson-row-title';
+          titleSpan.textContent = deck.title || deck.id;
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'saved-lesson-row-meta';
+          const stopCount = Array.isArray(deck.stops) ? deck.stops.length : 0;
+          metaSpan.textContent = `${stopCount} bước`;
+          btn.appendChild(titleSpan);
+          btn.appendChild(metaSpan);
+          btn.title = deck.description || deck.title || deck.id;
+          btn.addEventListener('click', () => {
+            if (typeof toggleNewLessonMenu === 'function') toggleNewLessonMenu(false);
+            loadVectorDeck(deck.id, { updateUrl: true, flyToOverview: true, toast: true });
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      function loadVectorDeck(deckId, opts = {}) {
+        const decks = Array.isArray(window.KV_VECTOR_DECKS) ? window.KV_VECTOR_DECKS : [];
+        const deck = decks.find((d) => d.id === deckId) || decks[0] || null;
+        if (!deck) return false;
+
+        activeDeck = deck;
+        HEADER_BOX = deck.headerBox ? { ...deck.headerBox } : null;
+        CHARTS = (deck.charts || []).map((ch, idx) => {
+          const candles = DECK_UTILS.normalizeCandles(ch.candles || []);
+          const endBar = typeof ch.endBar === 'number'
+            ? Math.min(Math.max(0, ch.endBar), Math.max(0, candles.length - 1))
+            : Math.max(0, candles.length - 1);
+          return {
+            ...ch,
+            index: idx,
+            candles,
+            endBar,
+            totalBars: ch.totalBars || candles.length || 1,
+            annotations: Array.isArray(ch.annotations) ? ch.annotations : [],
+            axisPills: Array.isArray(ch.axisPills) ? ch.axisPills : [],
+            series: Array.isArray(ch.series) ? ch.series : [],
+            yTicks: Array.isArray(ch.yTicks) ? ch.yTicks : [],
+            xTicks: Array.isArray(ch.xTicks) ? ch.xTicks : [],
+            plotPad: ch.plotPad || { left: 16, right: 86, top: 56, bottom: 38 },
+          };
+        });
+        NOTES = Array.isArray(deck.notes) ? deck.notes : [];
+        CONNECTORS = Array.isArray(deck.connectors) ? deck.connectors : [];
+
+        const rawStops = Array.isArray(deck.stops) && deck.stops.length > 0
+          ? deck.stops
+          : [{ id: 'overview', badge: 'TOÀN CẢNH', title: deck.title || 'Toàn cảnh', subtitle: deck.description || '', targetChart: -1, fitAll: true, pad: 1.12 }];
+        STOPS = rawStops.map((s) => resolveStopGeometry(s));
+
+        ANNOTATION_TOTAL = CHARTS.reduce((max, c) => Math.max(max, c.annotations.length), 0);
+
+        state.barFloat = CHARTS.map((c) => c.endBar);
+        state.barTarget = CHARTS.map((c) => c.endBar);
+        state.annotAlpha = CHARTS.map((c) => new Array(c.annotations.length).fill(1));
+        state.annotTarget = CHARTS.map((c) => new Array(c.annotations.length).fill(1));
+        state.annotStep = ANNOTATION_TOTAL;
+        state.playing = false;
+        state.pendingReplay = null;
+        state.seqQueue = [];
+        state.autoTour.active = false;
+        state.autoTour.phase = 'idle';
+        state.stopIdx = 0;
+        state.showDemoCharts = true;
+        state.customViewTitle = null;
+        state.customViewSubtitle = null;
+
+        rebuildStopDots();
+        if (opts.updateUrl) syncDeckUrl(deck.id);
+        if (typeof updateLessonHeader === 'function') updateLessonHeader();
+        if (typeof updateDocumentTitleForLesson === 'function') updateDocumentTitleForLesson();
+        renderVectorDecksPopover();
+
+        if (opts.flyToOverview && STOPS.length > 0) {
+          flyToStop(0, { noDip: true, skipReplay: true });
+        } else if (STOPS.length > 0 && !opts.preserveCamera) {
+          const st = STOPS[0];
+          state.camX = st.cx;
+          state.camY = st.cy;
+          state.zoom = fitZoomForStop(st);
+          syncTargetsToCurrent();
+        }
+        updateHUD();
+        requestRender();
+        if (opts.toast && typeof showToast === 'function') {
+          showToast(`Đã mở bộ bài "${deck.title}"`);
+        }
+        return true;
+      }
+
+      // Initialize default deck (honor ?deck= query param on boot)
+      const initialDeckParam = (() => {
+        try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
+      })();
+      loadVectorDeck(initialDeckParam || 'btcusdt-ihs-demo', { updateUrl: false, preserveCamera: false });
 
       function clampZoom(z) {
         return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
       }
 
       function fitZoomForStop(stop) {
-        const scaleX = state.vw / (stop.w * stop.pad);
-        const scaleY = state.vh / (stop.h * stop.pad);
-        const hudFactor = stop.id === 'overview' ? 0.90 : 0.89;
+        if (!stop) return 0.7;
+        const scaleX = state.vw / (Math.max(60, stop.w) * (stop.pad || 1.12));
+        const scaleY = state.vh / (Math.max(60, stop.h) * (stop.pad || 1.12));
+        const hudFactor = stop.id === 'overview' || stop.id === 'outro' ? 0.90 : 0.89;
         return Math.max(MIN_ZOOM, Math.min(4.5, Math.min(scaleX, scaleY) * hudFactor));
       }
 
@@ -2501,7 +2415,7 @@
         canvas.style.width = `${state.vw}px`;
         canvas.style.height = `${state.vh}px`;
 
-        if (!state.flight && !state.customViewTitle && state.stopIdx >= 0) {
+        if (!state.flight && !state.customViewTitle && state.stopIdx >= 0 && STOPS[state.stopIdx]) {
           const st = STOPS[state.stopIdx];
           state.camX = st.cx;
           state.camY = st.cy;
@@ -2553,13 +2467,15 @@
         const logZ0 = Math.log(clampZoom(z0));
         const logZ2 = Math.log(clampZoom(z2));
 
-        // Determine dip: strictly 0 between adjacent charts / full-chart slides;
+        // Determine dip: strictly 0 on overview / full-chart targets;
         // max 0.12–0.15 ONLY when allowFarDip AND jumping far between two closely zoomed-in views
         let dipStrength = 0;
-        const chartFitZoom = Math.min(fitZoomForStop(STOPS[1]), fitZoomForStop(STOPS[4]));
+        const refChartStop = STOPS.find((s) => typeof s.fitChartIdx === 'number') || STOPS[0];
+        const chartFitZoom = refChartStop ? fitZoomForStop(refChartStop) : 0.7;
         const bothCloselyZoomed = Math.min(z0, z2) > chartFitZoom * 1.25;
-        const isFullChartTarget = opts.stopIdx === 0 || opts.stopIdx === 1 || opts.stopIdx === 4;
-        if (!opts.noDip && !isFullChartTarget && state.settings.allowFarDip && bothCloselyZoomed && dist >= 950) {
+        const targetStop = typeof opts.stopIdx === 'number' ? STOPS[opts.stopIdx] : null;
+        const isFullTarget = Boolean(targetStop && (targetStop.fitAll || typeof targetStop.fitChartIdx === 'number'));
+        if (!opts.noDip && !isFullTarget && state.settings.allowFarDip && bothCloselyZoomed && dist >= 950) {
           dipStrength = Math.min(0.15, 0.12 + Math.min(0.03, ((dist - 950) / 1200) * 0.03));
         }
 
@@ -2601,15 +2517,118 @@
         requestRender();
       }
 
+      function applyImmediateAnnotationAlpha(chartIdx) {
+        const ch = CHARTS[chartIdx];
+        if (!ch) return;
+        const bf = state.barFloat[chartIdx];
+        for (let k = 0; k < ch.annotations.length; k++) {
+          const trig = typeof ch.annotations[k].triggerBar === 'number' ? ch.annotations[k].triggerBar : 0;
+          const v = bf >= trig ? 1 : 0;
+          state.annotTarget[chartIdx][k] = v;
+          state.annotAlpha[chartIdx][k] = v;
+        }
+      }
+
       function flyToStop(targetIdx, opts = {}) {
+        if (!STOPS.length) return;
         const n = STOPS.length;
+        const prevIdx = state.stopIdx;
         const idx = ((targetIdx % n) + n) % n;
         const st = STOPS[idx];
+        const direction = opts.direction || (idx < prevIdx ? 'back' : 'forward');
+
+        state.pendingReplay = null;
+        state.playing = false;
+        state.seqQueue = [];
+        if (!opts.fromAutoTour && state.autoTour.active) {
+          state.autoTour.active = false;
+          state.autoTour.phase = 'idle';
+        }
+
         flyToTarget(st.cx, st.cy, fitZoomForStop(st), { ...opts, stopIdx: idx });
+
+        if (opts.skipReplay) {
+          updateHUD();
+          requestRender();
+          return;
+        }
+
+        if (state.mode === 'replay') {
+          if (st.showAllOnArrive) {
+            for (let c = 0; c < CHARTS.length; c++) {
+              state.barFloat[c] = CHARTS[c].endBar;
+              state.barTarget[c] = CHARTS[c].endBar;
+              applyImmediateAnnotationAlpha(c);
+            }
+          } else if (st.replay && CHARTS[st.replay.chartIdx]) {
+            const rp = st.replay;
+            const cIdx = rp.chartIdx;
+            const ch = CHARTS[cIdx];
+            const fromBar = Math.max(0, Math.min(ch.endBar, Number(rp.fromBar) || 0));
+            const toBar = Math.max(fromBar, Math.min(ch.endBar, typeof rp.toBar === 'number' ? rp.toBar : ch.endBar));
+            state.barTarget[cIdx] = toBar;
+
+            // Keep earlier charts completed cleanly
+            for (let c = 0; c < cIdx; c++) {
+              state.barFloat[c] = CHARTS[c].endBar;
+              state.barTarget[c] = CHARTS[c].endBar;
+              applyImmediateAnnotationAlpha(c);
+            }
+
+            if (direction === 'back') {
+              state.barFloat[cIdx] = toBar;
+              applyImmediateAnnotationAlpha(cIdx);
+            } else {
+              state.barFloat[cIdx] = fromBar;
+              applyImmediateAnnotationAlpha(cIdx);
+              const delayMs = typeof rp.replayDelayMs === 'number' ? rp.replayDelayMs : 240;
+              state.pendingReplay = {
+                chartIdx: cIdx,
+                fromBar,
+                toBar,
+                startAt: performance.now() + delayMs,
+                speedMultiplier: rp.speedMultiplier || 1.0,
+              };
+            }
+          } else if (st.fitAll) {
+            for (let c = 0; c < CHARTS.length; c++) {
+              state.barFloat[c] = CHARTS[c].endBar;
+              state.barTarget[c] = CHARTS[c].endBar;
+              applyImmediateAnnotationAlpha(c);
+            }
+          }
+        }
+
+        if (opts.fromAutoTour) {
+          state.autoTour.phase = 'flying';
+        }
+        updateHUD();
+        requestRender();
+      }
+
+      function toggleAutoTour(forceActive) {
+        const next = typeof forceActive === 'boolean' ? forceActive : !state.autoTour.active;
+        if (!next) {
+          state.autoTour.active = false;
+          state.autoTour.phase = 'idle';
+          state.pendingReplay = null;
+          state.playing = false;
+          state.seqQueue = [];
+          updateHUD();
+          requestRender();
+          return;
+        }
+        if (!STOPS.length) return;
+        if (state.mode !== 'replay') setMode('replay');
+        state.autoTour.active = true;
+        const startIdx = state.stopIdx >= STOPS.length - 1 ? 0 : state.stopIdx + 1;
+        flyToStop(startIdx, { fromAutoTour: true, direction: 'forward' });
+        updateHUD();
+        requestRender();
       }
 
       // 2-stage step-back for Esc / 0:
-      // Stage 1: zoomed inside a chart -> full current chart frame
+      // Stage 1: zoomed inside a chart -> full chart frame
       // Stage 2: already at chart frame -> full board overview
       function stepBackView() {
         if (state.marquee) {
@@ -2617,8 +2636,7 @@
           requestRender();
           return;
         }
-        if (!state.showDemoCharts) {
-          // Frame all user items on blank/custom boards
+        if (!state.showDemoCharts || CHARTS.length === 0) {
           const boxes = [];
           for (const it of board.items) {
             if (it.type === 'arrow') {
@@ -2642,20 +2660,32 @@
           flyToTarget((x1 + x2) * 0.5, (y1 + y2) * 0.5, z, { noDip: true, title: 'Toàn cảnh bài giảng', subtitle: 'Kéo-thả ảnh, CSV TradingView hoặc vẽ Note/Flowchart' });
           return;
         }
-        const overviewZoom = fitZoomForStop(STOPS[0]);
-        const currentChartStopIdx = state.camX < 0 ? 1 : 4;
-        const chartStop = STOPS[currentChartStopIdx];
-        const chartFitZoom = fitZoomForStop(chartStop);
-        const distToChart = Math.hypot(state.camX - chartStop.cx, state.camY - chartStop.cy);
-
+        const overviewStop = STOPS[0];
+        const overviewZoom = fitZoomForStop(overviewStop);
+        // Find closest chart to camera
+        let nearestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < CHARTS.length; i++) {
+          const ch = CHARTS[i];
+          const d = Math.hypot(state.camX - (ch.x + ch.w * 0.5), state.camY - (ch.y + ch.h * 0.5));
+          if (d < bestDist) { bestDist = d; nearestIdx = i; }
+        }
+        const ch = CHARTS[nearestIdx];
+        const chartCenter = { cx: ch.x + ch.w * 0.5, cy: ch.y + ch.h * 0.5, w: ch.w, h: ch.h, pad: 1.12 };
+        const chartFitZoom = fitZoomForStop(chartCenter);
         const isCloserThanChart = state.zoom > chartFitZoom * 1.12;
-        const isOffsetInsideChart = state.zoom > overviewZoom * 1.32 && distToChart > 70;
-        const isOnDetailStop = state.stopIdx === 2 || state.stopIdx === 3 || state.stopIdx === 5;
+        const isOffsetInsideChart = state.zoom > overviewZoom * 1.32 && bestDist > 70;
+        const st = STOPS[state.stopIdx];
+        const isOnDetailStop = Boolean(st && st.focus);
 
         if (isCloserThanChart || isOffsetInsideChart || isOnDetailStop) {
-          flyToStop(currentChartStopIdx, { noDip: true });
+          flyToTarget(chartCenter.cx, chartCenter.cy, chartFitZoom, {
+            noDip: true,
+            title: ch.title || `Biểu đồ ${nearestIdx + 1}`,
+            subtitle: 'Esc hoặc 0 lần nữa để lùi về toàn cảnh',
+          });
         } else {
-          flyToStop(0, { noDip: true });
+          flyToStop(0, { noDip: true, skipReplay: true });
         }
       }
 
@@ -2663,17 +2693,30 @@
       // 8. REPLAY & ANNOTATION STEP ENGINE
       // ============================================================
       function getActiveChartIndex() {
-        if (state.customViewTitle) return state.camX < 0 ? 0 : 1;
+        if (state.customViewTitle) {
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < CHARTS.length; i++) {
+            const ch = CHARTS[i];
+            const d = Math.hypot(state.camX - (ch.x + ch.w * 0.5), state.camY - (ch.y + ch.h * 0.5));
+            if (d < bestDist) { bestDist = d; best = i; }
+          }
+          return CHARTS.length ? best : -1;
+        }
         const st = STOPS[state.stopIdx];
-        if (st && st.targetChart !== -1) return st.targetChart;
-        return -1; // overview -> both
+        if (st && typeof st.targetChart === 'number' && st.targetChart >= 0 && st.targetChart < CHARTS.length) {
+          return st.targetChart;
+        }
+        return -1; // overview -> all charts
       }
 
       function syncAnnotationTargetsFromBars() {
         for (let c = 0; c < CHARTS.length; c++) {
           const bf = state.barFloat[c];
-          for (let k = 0; k < ANNOTATION_TOTAL; k++) {
-            state.annotTarget[c][k] = bf >= ANNOTATION_TRIGGERS[k] ? 1 : 0;
+          const anns = CHARTS[c].annotations;
+          for (let k = 0; k < anns.length; k++) {
+            const trig = typeof anns[k].triggerBar === 'number' ? anns[k].triggerBar : 0;
+            state.annotTarget[c][k] = bf >= trig ? 1 : 0;
           }
         }
       }
@@ -2682,7 +2725,8 @@
         const targetCharts = getActiveChartIndex();
         for (let c = 0; c < CHARTS.length; c++) {
           const apply = targetCharts === -1 || targetCharts === c;
-          for (let k = 0; k < ANNOTATION_TOTAL; k++) {
+          const anns = CHARTS[c].annotations;
+          for (let k = 0; k < anns.length; k++) {
             if (apply) {
               state.annotTarget[c][k] = k < count ? 1 : 0;
             }
@@ -2692,12 +2736,15 @@
 
       function showAllInstant() {
         state.playing = false;
+        state.pendingReplay = null;
         state.seqQueue = [];
-        state.barFloat[0] = SETUP.chart1End;
-        state.barFloat[1] = SETUP.chart2End;
+        state.autoTour.active = false;
+        state.autoTour.phase = 'idle';
         state.annotStep = ANNOTATION_TOTAL;
         for (let c = 0; c < CHARTS.length; c++) {
-          for (let k = 0; k < ANNOTATION_TOTAL; k++) {
+          state.barFloat[c] = CHARTS[c].endBar;
+          state.barTarget[c] = CHARTS[c].endBar;
+          for (let k = 0; k < CHARTS[c].annotations.length; k++) {
             state.annotTarget[c][k] = 1;
             state.annotAlpha[c][k] = 1;
           }
@@ -2708,27 +2755,39 @@
 
       function resetCurrent() {
         state.playing = false;
+        state.pendingReplay = null;
         state.seqQueue = [];
+        state.autoTour.active = false;
+        state.autoTour.phase = 'idle';
         const ac = getActiveChartIndex();
+        const st = STOPS[state.stopIdx];
         if (state.mode === 'replay') {
           if (ac === -1) {
-            state.barFloat[0] = 0;
-            state.barFloat[1] = 0;
+            for (let c = 0; c < CHARTS.length; c++) {
+              state.barFloat[c] = 0;
+              state.barTarget[c] = CHARTS[c].endBar;
+            }
           } else {
-            const st = STOPS[state.stopIdx];
-            if (!state.customViewTitle && st.id === 'sfp') state.barFloat[0] = 48;
-            else if (!state.customViewTitle && st.id === 'expansion') state.barFloat[1] = 58;
-            else state.barFloat[ac] = 0;
+            const fromBar = (!state.customViewTitle && st && st.replay && st.replay.chartIdx === ac)
+              ? st.replay.fromBar
+              : 0;
+            const toBar = (!state.customViewTitle && st && st.replay && st.replay.chartIdx === ac && typeof st.replay.toBar === 'number')
+              ? st.replay.toBar
+              : CHARTS[ac].endBar;
+            state.barFloat[ac] = fromBar;
+            state.barTarget[ac] = toBar;
           }
           syncAnnotationTargetsFromBars();
           for (let c = 0; c < CHARTS.length; c++) {
-            for (let k = 0; k < ANNOTATION_TOTAL; k++) {
+            for (let k = 0; k < CHARTS[c].annotations.length; k++) {
               if (state.annotTarget[c][k] === 0) state.annotAlpha[c][k] = 0;
             }
           }
         } else {
-          state.barFloat[0] = SETUP.chart1End;
-          state.barFloat[1] = SETUP.chart2End;
+          for (let c = 0; c < CHARTS.length; c++) {
+            state.barFloat[c] = CHARTS[c].endBar;
+            state.barTarget[c] = CHARTS[c].endBar;
+          }
           state.annotStep = 0;
           setAllAnnotationTargets(0);
         }
@@ -2740,14 +2799,19 @@
         if (state.mode === newMode) return;
         state.mode = newMode;
         state.playing = false;
+        state.pendingReplay = null;
         state.seqQueue = [];
+        if (newMode !== 'replay') {
+          state.autoTour.active = false;
+          state.autoTour.phase = 'idle';
+        }
 
         if (newMode === 'annotations') {
-          state.barFloat[0] = SETUP.chart1End;
-          state.barFloat[1] = SETUP.chart2End;
           state.annotStep = 0;
           for (let c = 0; c < CHARTS.length; c++) {
-            for (let k = 0; k < ANNOTATION_TOTAL; k++) {
+            state.barFloat[c] = CHARTS[c].endBar;
+            state.barTarget[c] = CHARTS[c].endBar;
+            for (let k = 0; k < CHARTS[c].annotations.length; k++) {
               state.annotTarget[c][k] = 0;
               state.annotAlpha[c][k] = 0;
             }
@@ -2760,9 +2824,12 @@
       }
 
       function triggerSpaceAction() {
+        if (!CHARTS.length) return;
         if (state.mode === 'annotations') {
-          state.barFloat[0] = SETUP.chart1End;
-          state.barFloat[1] = SETUP.chart2End;
+          for (let c = 0; c < CHARTS.length; c++) {
+            state.barFloat[c] = CHARTS[c].endBar;
+            state.barTarget[c] = CHARTS[c].endBar;
+          }
           if (state.annotStep >= ANNOTATION_TOTAL) {
             state.annotStep = 0;
           } else {
@@ -2776,38 +2843,45 @@
 
         if (state.playing) {
           state.playing = false;
+          state.autoTour.active = false;
+          state.autoTour.phase = 'idle';
           updateHUD();
           return;
         }
 
+        state.pendingReplay = null;
         const st = STOPS[state.stopIdx];
         const ac = getActiveChartIndex();
 
         if (ac === -1) {
-          if (state.barFloat[0] >= SETUP.chart1End - 0.05 && state.barFloat[1] >= SETUP.chart2End - 0.05) {
-            state.barFloat[0] = 0;
-            state.barFloat[1] = 0;
-            syncAnnotationTargetsFromBars();
-            for (let c = 0; c < 2; c++) {
-              for (let k = 0; k < ANNOTATION_TOTAL; k++) state.annotAlpha[c][k] = 0;
+          const allDone = CHARTS.every((c, idx) => state.barFloat[idx] >= c.endBar - 0.05);
+          if (allDone) {
+            for (let c = 0; c < CHARTS.length; c++) {
+              state.barFloat[c] = 0;
+              state.barTarget[c] = CHARTS[c].endBar;
             }
-            state.seqQueue = [0, 1];
-          } else if (state.barFloat[0] < SETUP.chart1End - 0.05) {
-            state.seqQueue = [0, 1];
+            syncAnnotationTargetsFromBars();
+            for (let c = 0; c < CHARTS.length; c++) {
+              for (let k = 0; k < CHARTS[c].annotations.length; k++) state.annotAlpha[c][k] = 0;
+            }
+            state.seqQueue = CHARTS.map((_, i) => i);
           } else {
-            state.seqQueue = [1];
+            state.seqQueue = CHARTS
+              .map((c, i) => ({ c, i }))
+              .filter(({ c, i }) => state.barFloat[i] < c.endBar - 0.05)
+              .map(({ i }) => i);
+            state.seqQueue.forEach((i) => { state.barTarget[i] = CHARTS[i].endBar; });
           }
+          state.activeReplaySpeedMul = 1.0;
         } else {
-          const endBar = CHARTS[ac].endBar;
-          if (state.barFloat[ac] >= endBar - 0.05) {
-            if (!state.customViewTitle && st.id === 'sfp') state.barFloat[ac] = 48;
-            else if (!state.customViewTitle && st.id === 'expansion') state.barFloat[ac] = 58;
-            else state.barFloat[ac] = 0;
-
-            syncAnnotationTargetsFromBars();
-            for (let k = 0; k < ANNOTATION_TOTAL; k++) {
-              if (state.annotTarget[ac][k] === 0) state.annotAlpha[ac][k] = 0;
-            }
+          const hasStageReplay = !state.customViewTitle && st && st.replay && st.replay.chartIdx === ac;
+          const fromBar = hasStageReplay ? st.replay.fromBar : 0;
+          const toBar = hasStageReplay && typeof st.replay.toBar === 'number' ? st.replay.toBar : CHARTS[ac].endBar;
+          state.barTarget[ac] = toBar;
+          state.activeReplaySpeedMul = hasStageReplay ? (st.replay.speedMultiplier || 1.0) : 1.0;
+          if (state.barFloat[ac] >= toBar - 0.05 || state.barFloat[ac] < fromBar - 0.05) {
+            state.barFloat[ac] = fromBar;
+            applyImmediateAnnotationAlpha(ac);
           }
           state.seqQueue = [ac];
         }
@@ -2823,8 +2897,10 @@
       const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
       const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
       const ICON_STEP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>';
+      const ICON_TOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>';
 
       function setCachedText(el, key, val) {
+        if (!el) return;
         if (hudCache[key] !== val) {
           hudCache[key] = val;
           el.textContent = val;
@@ -2832,7 +2908,7 @@
       }
 
       function updateHUD() {
-        const st = STOPS[state.stopIdx];
+        const st = STOPS[state.stopIdx] || { id: 'overview', title: 'Toàn cảnh', subtitle: '', badge: '' };
         const counterVal = state.customViewTitle
           ? 'TỰ DO'
           : `${String(state.stopIdx + 1).padStart(2, '0')} / ${String(STOPS.length).padStart(2, '0')}`;
@@ -2843,7 +2919,18 @@
         setCachedText(ui.stopTitle, 'stopTitle', titleVal);
         setCachedText(ui.stopSubtitle, 'stopSubtitle', subVal);
 
-        const refZoom = Math.min(state.vw / (CHARTS[0].w * 1.12), state.vh / (CHARTS[0].h * 1.12)) * 0.89;
+        if (ui.stageBadge) {
+          const badgeText = !state.customViewTitle && st.badge ? st.badge : '';
+          const hideBadge = !badgeText;
+          if (hudCache.stageBadgeHidden !== hideBadge) {
+            hudCache.stageBadgeHidden = hideBadge;
+            ui.stageBadge.classList.toggle('hidden', hideBadge);
+          }
+          if (!hideBadge) setCachedText(ui.stageBadge, 'stageBadge', badgeText);
+        }
+
+        const refChart = CHARTS[0] || { w: 920, h: 680 };
+        const refZoom = Math.min(state.vw / (refChart.w * 1.12), state.vh / (refChart.h * 1.12)) * 0.89;
         const pct = Math.round((state.zoom / Math.max(0.01, refZoom)) * 100);
         setCachedText(ui.zoomReadout, 'zoomReadout', `${pct}%`);
 
@@ -2865,6 +2952,17 @@
         const camDurSec = (1.25 / state.settings.camSpeed).toFixed(2);
         const camSpeedLabel = `${state.settings.camSpeed.toFixed(1)}× · ~${camDurSec}s`;
         setCachedText(ui.settingCamSpeedVal, 'camSpeedVal', camSpeedLabel);
+        setCachedText(ui.settingTourDwellVal, 'tourDwellVal', `${state.settings.tourDwell.toFixed(1)}s`);
+
+        if (ui.btnAutoTour) {
+          ui.btnAutoTour.classList.toggle('tour-active', state.autoTour.active);
+          const tIcon = state.autoTour.active ? ICON_PAUSE : ICON_TOUR;
+          if (hudCache.tourIcon !== tIcon) {
+            hudCache.tourIcon = tIcon;
+            ui.autoTourIcon.innerHTML = tIcon;
+          }
+          setCachedText(ui.autoTourLabel, 'tourLabel', state.autoTour.active ? 'Dừng tour' : 'Tự chạy');
+        }
 
         if (state.mode === 'replay') {
           ui.btnSpaceAction.classList.toggle('playing', state.playing);
@@ -2875,9 +2973,16 @@
           }
           setCachedText(ui.spaceActionLabel, 'spaceLabel', state.playing ? 'Tạm dừng' : 'Chạy nến');
           const ac = getActiveChartIndex();
-          const prog = ac === -1
-            ? `${Math.floor(state.barFloat[0]) + 1 + Math.floor(state.barFloat[1]) + 1}/189`
-            : `${Math.min(CHARTS[ac].endBar + 1, Math.floor(state.barFloat[ac]) + 1)}/${CHARTS[ac].endBar + 1}`;
+          let prog = '0/0';
+          if (CHARTS.length > 0) {
+            if (ac === -1) {
+              const curSum = CHARTS.reduce((sum, _, i) => sum + Math.floor(state.barFloat[i] || 0) + 1, 0);
+              const totSum = CHARTS.reduce((sum, c) => sum + c.endBar + 1, 0);
+              prog = `${curSum}/${totSum}`;
+            } else {
+              prog = `${Math.min(CHARTS[ac].endBar + 1, Math.floor(state.barFloat[ac] || 0) + 1)}/${CHARTS[ac].endBar + 1}`;
+            }
+          }
           setCachedText(ui.progressPill, 'progressPill', prog);
         } else {
           ui.btnSpaceAction.classList.remove('playing');
@@ -3032,6 +3137,8 @@
       }
 
       function drawEditorialHeader() {
+        if (!HEADER_BOX || !activeDeck || !activeDeck.header) return;
+        const hdr = activeDeck.header;
         const sx = w2sX(HEADER_BOX.x);
         const sy = w2sY(HEADER_BOX.y);
         const sw = HEADER_BOX.w * state.zoom;
@@ -3041,29 +3148,28 @@
         if (sy + sh < -40 || sy > state.vh + 40) return;
 
         ctx.save();
-        const badgeW = 198 * z;
-        const badgeH = 22 * z;
-        roundRectPath(ctx, sx, sy + 2 * z, badgeW, badgeH, 6 * z);
-        ctx.fillStyle = THEME.ink;
-        ctx.fill();
-        ctx.font = `700 ${Math.max(5, 10.5 * z)}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = THEME.bg;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('KEYVOLUME · CASE STUDY', sx + badgeW / 2, sy + 13 * z);
+        if (hdr.badge) {
+          ctx.font = `700 ${Math.max(5, 10.5 * z)}px "JetBrains Mono", monospace`;
+          const badgeW = Math.max(150 * z, ctx.measureText(hdr.badge).width + 26 * z);
+          const badgeH = 22 * z;
+          roundRectPath(ctx, sx, sy + 2 * z, badgeW, badgeH, 6 * z);
+          ctx.fillStyle = THEME.ink;
+          ctx.fill();
+          ctx.fillStyle = THEME.bg;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(hdr.badge, sx + badgeW / 2, sy + 13 * z);
+        }
 
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'alphabetic';
-        ctx.font = `800 ${Math.max(8, 30 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-        ctx.fillStyle = THEME.ink;
-        ctx.fillText('BTCUSDT 15m — Inverse Head & Shoulders + Retest SFP', sx, sy + 64 * z);
+        if (hdr.title) {
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.font = `800 ${Math.max(8, 30 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+          ctx.fillStyle = THEME.ink;
+          ctx.fillText(hdr.title, sx, sy + 64 * z);
+        }
 
-        const pills = [
-          { k: 'ENTRY', v: '48,271.8', bg: THEME.pillEntry, fg: '#FAF5E8' },
-          { k: 'SL', v: '48,058.6', bg: THEME.pillSL, fg: '#FAF5E8' },
-          { k: 'TP', v: '49,952.2', bg: THEME.pillTP, fg: '#FAF5E8' },
-          { k: 'R:R', v: '1 : 7.88', bg: THEME.ink, fg: '#FAF5E8' },
-        ];
+        const pills = Array.isArray(hdr.pills) ? hdr.pills : [];
         const pillH = 42 * z;
         const gap = 10 * z;
         let rx = sx + sw;
@@ -3072,18 +3178,18 @@
           const pw = 112 * z;
           rx -= pw;
           roundRectPath(ctx, rx, sy + 28 * z, pw, pillH, 9 * z);
-          ctx.fillStyle = p.bg;
+          ctx.fillStyle = p.bg || THEME.ink;
           ctx.fill();
 
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.font = `600 ${Math.max(4, 9.2 * z)}px "JetBrains Mono", monospace`;
           ctx.fillStyle = 'rgba(250, 245, 232, 0.78)';
-          ctx.fillText(p.k, rx + pw / 2, sy + 41 * z);
+          ctx.fillText(p.k || '', rx + pw / 2, sy + 41 * z);
 
           ctx.font = `700 ${Math.max(5, 13.5 * z)}px "JetBrains Mono", monospace`;
-          ctx.fillStyle = p.fg;
-          ctx.fillText(p.v, rx + pw / 2, sy + 57 * z);
+          ctx.fillStyle = p.fg || '#FAF5E8';
+          ctx.fillText(p.v || '', rx + pw / 2, sy + 57 * z);
           rx -= gap;
         }
 
@@ -3099,49 +3205,98 @@
       }
 
       function drawFlowConnector() {
-        const x1 = w2sX(-80);
-        const x2 = w2sX(80);
-        const ym = w2sY(28);
+        if (!Array.isArray(CONNECTORS) || CONNECTORS.length === 0) return;
         const z = state.zoom;
-        if (x2 < -40 || x1 > state.vw + 40) return;
 
-        ctx.save();
-        ctx.strokeStyle = 'rgba(63, 93, 122, 0.65)';
-        ctx.lineWidth = Math.max(1.2, 2.2 * z);
-        ctx.setLineDash([7 * z, 6 * z]);
-        ctx.beginPath();
-        ctx.moveTo(x1 + 10 * z, ym);
-        ctx.lineTo(x2 - 14 * z, ym);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        CONNECTORS.forEach((conn) => {
+          let x1w, y1w, x2w, y2w;
+          if (conn.fromChartId && conn.toChartId) {
+            const c1 = CHARTS.find((c) => c.id === conn.fromChartId);
+            const c2 = CHARTS.find((c) => c.id === conn.toChartId);
+            if (!c1 || !c2) return;
+            const c1cx = c1.x + c1.w * 0.5;
+            const c1cy = c1.y + c1.h * 0.5;
+            const c2cx = c2.x + c2.w * 0.5;
+            const c2cy = c2.y + c2.h * 0.5;
+            if (Math.abs(c2cx - c1cx) >= Math.abs(c2cy - c1cy)) {
+              if (c2cx >= c1cx) {
+                x1w = c1.x + c1.w; y1w = c1cy;
+                x2w = c2.x; y2w = c2cy;
+              } else {
+                x1w = c1.x; y1w = c1cy;
+                x2w = c2.x + c2.w; y2w = c2cy;
+              }
+            } else {
+              if (c2cy >= c1cy) {
+                x1w = c1cx; y1w = c1.y + c1.h;
+                x2w = c2cx; y2w = c2.y;
+              } else {
+                x1w = c1cx; y1w = c1.y;
+                x2w = c2cx; y2w = c2.y + c2.h;
+              }
+            }
+          } else {
+            x1w = conn.x1; y1w = conn.y1;
+            x2w = conn.x2; y2w = conn.y2;
+          }
 
-        const ah = 9 * z;
-        ctx.fillStyle = THEME.pillTP;
-        ctx.beginPath();
-        ctx.moveTo(x2 - 6 * z, ym);
-        ctx.lineTo(x2 - 6 * z - ah * 1.2, ym - ah * 0.65);
-        ctx.lineTo(x2 - 6 * z - ah * 1.2, ym + ah * 0.65);
-        ctx.closePath();
-        ctx.fill();
+          const x1 = w2sX(x1w);
+          const y1 = w2sY(y1w);
+          const x2 = w2sX(x2w);
+          const y2 = w2sY(y2w);
+          if (Math.max(x1, x2) < -40 || Math.min(x1, x2) > state.vw + 40 || Math.max(y1, y2) < -40 || Math.min(y1, y2) > state.vh + 40) return;
 
-        const lw = 114 * z;
-        const lh = 28 * z;
-        roundRectPath(ctx, (x1 + x2) / 2 - lw / 2, ym - lh / 2, lw, lh, 99 * z);
-        ctx.fillStyle = THEME.bg;
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(63, 93, 122, 0.52)';
-        ctx.lineWidth = Math.max(1, 1.3 * z);
-        ctx.stroke();
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          const sx1 = x1 + Math.cos(ang) * 10 * z;
+          const sy1 = y1 + Math.sin(ang) * 10 * z;
+          const sx2 = x2 - Math.cos(ang) * 14 * z;
+          const sy2 = y2 - Math.sin(ang) * 14 * z;
 
-        ctx.font = `700 ${Math.max(5, 11 * z)}px "JetBrains Mono", monospace`;
-        ctx.fillStyle = THEME.pillTP;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('+9h · Tiếp diễn', (x1 + x2) / 2, ym + 0.5 * z);
-        ctx.restore();
+          ctx.save();
+          ctx.strokeStyle = conn.color || 'rgba(63, 93, 122, 0.65)';
+          ctx.lineWidth = Math.max(1.2, 2.2 * z);
+          ctx.setLineDash([7 * z, 6 * z]);
+          ctx.beginPath();
+          ctx.moveTo(sx1, sy1);
+          ctx.lineTo(sx2, sy2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const tipX = x2 - Math.cos(ang) * 6 * z;
+          const tipY = y2 - Math.sin(ang) * 6 * z;
+          const ah = 9 * z;
+          ctx.fillStyle = conn.headColor || THEME.pillTP;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - Math.cos(ang) * ah * 1.2 + Math.sin(ang) * ah * 0.65, tipY - Math.sin(ang) * ah * 1.2 - Math.cos(ang) * ah * 0.65);
+          ctx.lineTo(tipX - Math.cos(ang) * ah * 1.2 - Math.sin(ang) * ah * 0.65, tipY - Math.sin(ang) * ah * 1.2 + Math.cos(ang) * ah * 0.65);
+          ctx.closePath();
+          ctx.fill();
+
+          if (conn.label) {
+            ctx.font = `700 ${Math.max(5, 11 * z)}px "JetBrains Mono", monospace`;
+            const lw = Math.max(96 * z, ctx.measureText(conn.label).width + 22 * z);
+            const lh = 28 * z;
+            const mx = (x1 + x2) * 0.5;
+            const my = (y1 + y2) * 0.5;
+            roundRectPath(ctx, mx - lw / 2, my - lh / 2, lw, lh, 99 * z);
+            ctx.fillStyle = THEME.bg;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(63, 93, 122, 0.52)';
+            ctx.lineWidth = Math.max(1, 1.3 * z);
+            ctx.stroke();
+
+            ctx.fillStyle = THEME.pillTP;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(conn.label, mx, my + 0.5 * z);
+          }
+          ctx.restore();
+        });
       }
 
       function drawBottomNotes() {
+        if (!Array.isArray(NOTES) || NOTES.length === 0) return;
         const z = state.zoom;
         NOTES.forEach((n) => {
           const sx = w2sX(n.x);
@@ -3151,7 +3306,6 @@
           if (sy > state.vh + 40 || sy + sh < -40 || sx + sw < -40 || sx > state.vw + 40) return;
 
           ctx.save();
-          // Crisp flat editorial card (no shadowBlur)
           roundRectPath(ctx, sx + 2 * z, sy + 3 * z, sw, sh, 12 * z);
           ctx.fillStyle = THEME.cardRim;
           ctx.fill();
@@ -3164,23 +3318,23 @@
           ctx.stroke();
 
           roundRectPath(ctx, sx + 14 * z, sy + 18 * z, 4 * z, sh - 36 * z, 2 * z);
-          ctx.fillStyle = n.num === '02' ? THEME.neckline : THEME.pillTP;
+          ctx.fillStyle = n.accent || (n.num === '02' ? THEME.neckline : THEME.pillTP);
           ctx.fill();
 
           ctx.font = `700 ${Math.max(5, 11 * z)}px "JetBrains Mono", monospace`;
           ctx.fillStyle = THEME.pillTP;
           ctx.textAlign = 'left';
           ctx.textBaseline = 'top';
-          ctx.fillText(n.num, sx + 30 * z, sy + 16 * z);
+          ctx.fillText(n.num || '', sx + 30 * z, sy + 16 * z);
 
           ctx.font = `700 ${Math.max(6, 14.5 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
           ctx.fillStyle = THEME.ink;
-          ctx.fillText(n.title, sx + 56 * z, sy + 13 * z);
+          ctx.fillText(n.title || '', sx + 56 * z, sy + 13 * z);
 
           const bodyFont = Math.max(4.5, 12 * z);
           ctx.font = `400 ${bodyFont}px "Inter", sans-serif`;
           ctx.fillStyle = THEME.inkSoft;
-          drawWrappedText(ctx, n.body, sx + 30 * z, sy + 40 * z, sw - 46 * z, bodyFont * 1.42);
+          drawWrappedText(ctx, n.body || '', sx + 30 * z, sy + 40 * z, sw - 46 * z, bodyFont * 1.42);
           ctx.restore();
         });
       }
@@ -3223,10 +3377,11 @@
         c.restore();
       }
 
-      function drawCalloutBadge(c, pivotX, pivotY, badgeX, badgeY, text, alpha, z) {
+      function drawCalloutBadge(c, pivotX, pivotY, badgeX, badgeY, text, alpha, z, colors) {
         if (alpha <= 0.01) return;
         c.save();
         c.globalAlpha = Math.max(0, Math.min(1, alpha));
+        const col = colors || {};
 
         const fontSize = Math.max(6, 13.2 * z);
         c.font = `700 ${fontSize}px "Inter", sans-serif`;
@@ -3238,15 +3393,15 @@
         const by = badgeY - bh / 2;
 
         const lineEndX = Math.max(bx + 12 * z, Math.min(bx + bw - 12 * z, pivotX));
-        const lineEndY = by + 1 * z;
-        c.strokeStyle = '#18181A';
+        const lineEndY = badgeY < pivotY ? by + bh - 1 * z : by + 1 * z;
+        c.strokeStyle = col.border || '#18181A';
         c.lineWidth = Math.max(1, 1.55 * z);
         c.beginPath();
         c.moveTo(pivotX, pivotY);
         c.lineTo(lineEndX, lineEndY);
         c.stroke();
 
-        c.fillStyle = '#161618';
+        c.fillStyle = col.border || '#161618';
         c.beginPath();
         c.arc(pivotX, pivotY, Math.max(2, 3.1 * z), 0, Math.PI * 2);
         c.fill();
@@ -3257,13 +3412,13 @@
         c.fill();
 
         roundRectPath(c, bx, by, bw, bh, 7 * z);
-        c.fillStyle = THEME.badgeBg;
+        c.fillStyle = col.bg || THEME.badgeBg;
         c.fill();
-        c.strokeStyle = THEME.badgeBorder;
+        c.strokeStyle = col.border || THEME.badgeBorder;
         c.lineWidth = Math.max(1, 1.45 * z);
         c.stroke();
 
-        c.fillStyle = THEME.badgeText;
+        c.fillStyle = col.textColor || THEME.badgeText;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(text, badgeX, badgeY + 0.5 * z);
@@ -3271,33 +3426,366 @@
         c.restore();
       }
 
-      function drawStructureSeg(c, x1, y1, x2, y2, alpha, z, arrowHead) {
-        if (alpha <= 0.01) return;
-        c.save();
-        c.globalAlpha = Math.max(0, Math.min(1, alpha));
-        c.strokeStyle = '#161618';
-        c.lineWidth = Math.max(1, 1.55 * z);
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
-        c.beginPath();
-        c.moveTo(x1, y1);
-        c.lineTo(x2, y2);
-        c.stroke();
+      function drawUniversalAnnotation(targetCtx, ann, chart, plot, pal, alpha, z, ctxInfo) {
+        if (!ann || alpha <= 0.01) return;
+        const b2sx = ctxInfo.b2sx;
+        const p2sy = ctxInfo.p2sy;
+        const yAxisX = ctxInfo.yAxisX;
+        const baseY = ctxInfo.baseY;
+        const maxBarIdx = ctxInfo.maxBarIdx;
+        const liveClose = ctxInfo.liveClose;
+        const volMaxPx = ctxInfo.volMaxPx;
+        const volBarW = ctxInfo.volBarW;
+        const effectiveAlpha = Math.max(0, Math.min(1, alpha * (ann.alpha !== undefined ? ann.alpha : 1)));
+        if (effectiveAlpha <= 0.01) return;
 
-        if (arrowHead) {
-          const ang = Math.atan2(y2 - y1, x2 - x1);
-          const len = 9.5 * z;
-          c.beginPath();
-          c.moveTo(x2 - Math.cos(ang - 0.52) * len, y2 - Math.sin(ang - 0.52) * len);
-          c.lineTo(x2, y2);
-          c.lineTo(x2 - Math.cos(ang + 0.52) * len, y2 - Math.sin(ang + 0.52) * len);
-          c.stroke();
+        switch (ann.type) {
+          case 'position': {
+            const rx1 = pxSnap(b2sx(ann.entryBar));
+            const rx2 = pxSnap(ann.endBar !== undefined ? b2sx(ann.endBar) : yAxisX);
+            const yTP = pxSnap(p2sy(ann.tp));
+            const yEN = pxSnap(p2sy(ann.entry));
+            const ySL = pxSnap(p2sy(ann.sl));
+            const isShort = ann.side === 'short';
+
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+
+            const tpTop = Math.min(yTP, yEN);
+            const tpH = Math.abs(yEN - yTP);
+            targetCtx.fillStyle = ann.tpColor || pal.tpZone;
+            targetCtx.fillRect(rx1, tpTop, rx2 - rx1, tpH);
+
+            if (maxBarIdx >= ann.entryBar && ((!isShort && liveClose > ann.entry) || (isShort && liveClose < ann.entry))) {
+              const clamped = isShort ? Math.max(ann.tp, liveClose) : Math.min(ann.tp, liveClose);
+              const yLive = pxSnap(p2sy(clamped));
+              targetCtx.fillStyle = pal.tpReached;
+              targetCtx.fillRect(rx1, Math.min(yLive, yEN), rx2 - rx1, Math.abs(yEN - yLive));
+
+              targetCtx.strokeStyle = 'rgba(72, 86, 102, 0.50)';
+              targetCtx.lineWidth = Math.max(1, 1.3 * z);
+              targetCtx.setLineDash([6 * z, 6 * z]);
+              targetCtx.beginPath();
+              targetCtx.moveTo(rx1, yEN);
+              targetCtx.lineTo(b2sx(Math.min(maxBarIdx, chart.endBar)), p2sy(liveClose));
+              targetCtx.stroke();
+              targetCtx.setLineDash([]);
+            }
+
+            const slTop = Math.min(yEN, ySL);
+            const slH = Math.abs(ySL - yEN);
+            targetCtx.fillStyle = ann.slColor || pal.slZone;
+            targetCtx.fillRect(rx1, slTop, rx2 - rx1, slH);
+
+            targetCtx.strokeStyle = 'rgba(63, 93, 122, 0.5)';
+            targetCtx.lineWidth = 1;
+            targetCtx.beginPath();
+            targetCtx.moveTo(rx1, snap(yTP));
+            targetCtx.lineTo(rx2, snap(yTP));
+            targetCtx.stroke();
+
+            targetCtx.strokeStyle = 'rgba(141, 62, 66, 0.4)';
+            targetCtx.beginPath();
+            targetCtx.moveTo(rx1, snap(ySL));
+            targetCtx.lineTo(rx2, snap(ySL));
+            targetCtx.stroke();
+
+            if (ann.label) {
+              targetCtx.font = `700 ${Math.max(5, 11 * z)}px "JetBrains Mono", monospace`;
+              targetCtx.fillStyle = pal.pillTP;
+              targetCtx.textAlign = 'left';
+              targetCtx.textBaseline = isShort ? 'bottom' : 'top';
+              targetCtx.fillText(ann.label, rx1 + 8 * z, isShort ? yTP - 6 * z : yTP + 6 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'zone': {
+            const x1 = pxSnap(b2sx(ann.b1));
+            const x2 = pxSnap(b2sx(ann.b2));
+            const y1 = pxSnap(p2sy(ann.pHigh));
+            const y2 = pxSnap(p2sy(ann.pLow));
+            const zw = x2 - x1;
+            const zh = y2 - y1;
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.fillStyle = ann.fill || 'rgba(63, 93, 122, 0.16)';
+            targetCtx.fillRect(x1, y1, zw, zh);
+            if (ann.stroke) {
+              targetCtx.strokeStyle = ann.stroke;
+              targetCtx.lineWidth = Math.max(1, (ann.width || 1.3) * z);
+              if (ann.dashed) targetCtx.setLineDash([5 * z, 4 * z]);
+              targetCtx.strokeRect(x1, y1, zw, zh);
+              targetCtx.setLineDash([]);
+            }
+            if (ann.label) {
+              targetCtx.font = `700 ${Math.max(5, 10.5 * z)}px "Inter", sans-serif`;
+              targetCtx.fillStyle = ann.labelColor || THEME.ink;
+              targetCtx.textAlign = 'left';
+              targetCtx.textBaseline = 'top';
+              targetCtx.fillText(ann.label, x1 + 6 * z, y1 + 5 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'volHighlight': {
+            if (chart.showVolume === false) break;
+            const barIdx = ann.bar;
+            if (maxBarIdx < barIdx || barIdx < ctxInfo.minVisBar || barIdx > ctxInfo.maxVisBar) break;
+            const bar = chart.candles[barIdx];
+            if (!bar) break;
+            const cx = b2sx(barIdx);
+            const vh = bar.vol * volMaxPx;
+            const capW = pxSize(volBarW * 1.8);
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.fillStyle = ann.color || '#823136';
+            targetCtx.fillRect(pxSnap(cx - capW * 0.5), pxSnap(baseY - vh - 4 * z), capW, pxSize(2.5 * z));
+            targetCtx.restore();
+            break;
+          }
+
+          case 'structure': {
+            const pts = Array.isArray(ann.points) ? ann.points : [];
+            if (pts.length < 2) break;
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.strokeStyle = ann.color || THEME.ink;
+            targetCtx.lineWidth = Math.max(1, (ann.width || 1.55) * z);
+            targetCtx.lineCap = 'round';
+            targetCtx.lineJoin = 'round';
+            if (ann.dashed) targetCtx.setLineDash([5 * z, 4 * z]);
+            targetCtx.beginPath();
+            for (let i = 0; i < pts.length; i++) {
+              const px = b2sx(pts[i].bar);
+              const py = p2sy(pts[i].price);
+              if (i === 0) targetCtx.moveTo(px, py);
+              else targetCtx.lineTo(px, py);
+            }
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+            if (ann.arrowHead) {
+              const pPrev = pts[pts.length - 2];
+              const pLast = pts[pts.length - 1];
+              const x1 = b2sx(pPrev.bar);
+              const y1 = p2sy(pPrev.price);
+              const x2 = b2sx(pLast.bar);
+              const y2 = p2sy(pLast.price);
+              const ang = Math.atan2(y2 - y1, x2 - x1);
+              const len = 9.5 * z;
+              targetCtx.beginPath();
+              targetCtx.moveTo(x2 - Math.cos(ang - 0.52) * len, y2 - Math.sin(ang - 0.52) * len);
+              targetCtx.lineTo(x2, y2);
+              targetCtx.lineTo(x2 - Math.cos(ang + 0.52) * len, y2 - Math.sin(ang + 0.52) * len);
+              targetCtx.stroke();
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'trendline': {
+            const x1 = b2sx(ann.b1);
+            const y1 = p2sy(ann.p1);
+            const x2 = b2sx(ann.b2);
+            const y2 = p2sy(ann.p2);
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.strokeStyle = ann.color || THEME.neckline;
+            targetCtx.lineWidth = Math.max(1.5, (ann.width || 2.3) * z);
+            targetCtx.lineCap = 'round';
+            if (ann.dashed) targetCtx.setLineDash([6 * z, 5 * z]);
+            targetCtx.beginPath();
+            targetCtx.moveTo(x1, y1);
+            targetCtx.lineTo(x2, y2);
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+
+            if (ann.label) {
+              const lb = ann.labelBar !== undefined ? ann.labelBar : (ann.b1 + ann.b2) * 0.5;
+              const denom = ann.b2 - ann.b1;
+              const t = Math.abs(denom) > 1e-6 ? (lb - ann.b1) / denom : 0.5;
+              const tx = x1 + (x2 - x1) * t;
+              const ty = y1 + (y2 - y1) * t;
+              const angle = Math.atan2(y2 - y1, x2 - x1);
+              targetCtx.translate(tx, ty);
+              targetCtx.rotate(angle);
+              targetCtx.font = `800 ${Math.max(6, 13.5 * z)}px "Inter", sans-serif`;
+              targetCtx.fillStyle = ann.color || THEME.neckline;
+              targetCtx.textAlign = 'center';
+              targetCtx.textBaseline = 'bottom';
+              targetCtx.fillText(ann.label, 0, -5 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'hline': {
+            const ry = snap(p2sy(ann.price));
+            const x1 = b2sx(ann.b1 !== undefined ? ann.b1 : 0);
+            const x2 = b2sx(ann.b2 !== undefined ? ann.b2 : chart.endBar);
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.strokeStyle = ann.color || THEME.entryLine;
+            targetCtx.lineWidth = Math.max(1.4, (ann.width || 2.1) * z);
+            if (ann.dashed) targetCtx.setLineDash([6 * z, 5 * z]);
+            targetCtx.beginPath();
+            targetCtx.moveTo(x1, ry);
+            targetCtx.lineTo(x2, ry);
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+            if (ann.label) {
+              targetCtx.font = `700 ${Math.max(5, 11 * z)}px "Inter", sans-serif`;
+              targetCtx.fillStyle = ann.color || THEME.entryLine;
+              targetCtx.textAlign = 'left';
+              targetCtx.textBaseline = 'bottom';
+              targetCtx.fillText(ann.label, x1 + 4 * z, ry - 4 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'arrow': {
+            const x1 = b2sx(ann.b1);
+            const y1 = p2sy(ann.p1);
+            const x2 = b2sx(ann.b2);
+            const y2 = p2sy(ann.p2);
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.strokeStyle = ann.color || THEME.ink;
+            targetCtx.lineWidth = Math.max(1.2, (ann.width || 1.8) * z);
+            targetCtx.lineCap = 'round';
+            if (ann.dashed) targetCtx.setLineDash([5 * z, 4 * z]);
+            let endAng = Math.atan2(y2 - y1, x2 - x1);
+            let midX = (x1 + x2) * 0.5;
+            let midY = (y1 + y2) * 0.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(x1, y1);
+            if (ann.curved) {
+              const nx = -Math.sin(endAng);
+              const ny = Math.cos(endAng);
+              const cpx = midX + nx * ann.curved * z;
+              const cpy = midY + ny * ann.curved * z;
+              targetCtx.quadraticCurveTo(cpx, cpy, x2, y2);
+              endAng = Math.atan2(y2 - cpy, x2 - cpx);
+              midX = 0.25 * x1 + 0.5 * cpx + 0.25 * x2;
+              midY = 0.25 * y1 + 0.5 * cpy + 0.25 * y2;
+            } else {
+              targetCtx.lineTo(x2, y2);
+            }
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+            const len = 9.5 * z;
+            targetCtx.beginPath();
+            targetCtx.moveTo(x2 - Math.cos(endAng - 0.5) * len, y2 - Math.sin(endAng - 0.5) * len);
+            targetCtx.lineTo(x2, y2);
+            targetCtx.lineTo(x2 - Math.cos(endAng + 0.5) * len, y2 - Math.sin(endAng + 0.5) * len);
+            targetCtx.stroke();
+            if (ann.label) {
+              targetCtx.font = `700 ${Math.max(5, 11 * z)}px "Inter", sans-serif`;
+              targetCtx.fillStyle = ann.color || THEME.ink;
+              targetCtx.textAlign = 'center';
+              targetCtx.textBaseline = 'bottom';
+              targetCtx.fillText(ann.label, midX, midY - 6 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'circle': {
+            let cx, cy, rx, ry;
+            if (ann.b1 !== undefined && ann.b2 !== undefined && ann.pLow !== undefined && ann.pHigh !== undefined) {
+              const x1 = b2sx(ann.b1);
+              const x2 = b2sx(ann.b2);
+              const y1 = p2sy(ann.pHigh);
+              const y2 = p2sy(ann.pLow);
+              cx = (x1 + x2) * 0.5;
+              cy = (y1 + y2) * 0.5;
+              rx = Math.max(6 * z, Math.abs(x2 - x1) * 0.5);
+              ry = Math.max(6 * z, Math.abs(y2 - y1) * 0.5);
+            } else {
+              cx = b2sx(ann.bar);
+              cy = p2sy(ann.price);
+              rx = Math.max(6 * z, (ann.rxBars || 2) * plot.slotW * z);
+              ry = Math.max(6 * z, Math.abs(p2sy(ann.price + (ann.ryPrice || 50)) - cy));
+            }
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.beginPath();
+            targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+            if (ann.fill) {
+              targetCtx.fillStyle = ann.fill;
+              targetCtx.fill();
+            }
+            targetCtx.strokeStyle = ann.color || THEME.neckline;
+            targetCtx.lineWidth = Math.max(1.2, (ann.width || 1.8) * z);
+            if (ann.dashed) targetCtx.setLineDash([5 * z, 4 * z]);
+            targetCtx.stroke();
+            targetCtx.setLineDash([]);
+            if (ann.label) {
+              targetCtx.font = `700 ${Math.max(5, 11 * z)}px "Inter", sans-serif`;
+              targetCtx.fillStyle = ann.color || THEME.neckline;
+              targetCtx.textAlign = 'center';
+              targetCtx.textBaseline = 'bottom';
+              targetCtx.fillText(ann.label, cx, cy - ry - 5 * z);
+            }
+            targetCtx.restore();
+            break;
+          }
+
+          case 'callout': {
+            const px = b2sx(ann.bar);
+            const py = p2sy(ann.price);
+            drawCalloutBadge(
+              targetCtx,
+              px,
+              py,
+              px + (ann.dx || 0) * z,
+              py + (ann.dy || 48) * z,
+              ann.text || '',
+              effectiveAlpha,
+              z,
+              {
+                bg: ann.bg || pal.badgeBg,
+                border: ann.border || pal.badgeBorder,
+                textColor: ann.textColor || pal.badgeText,
+              }
+            );
+            break;
+          }
+
+          case 'text': {
+            const tx = b2sx(ann.bar);
+            const ty = p2sy(ann.price);
+            const fs = Math.max(6, (ann.fontSize || 12) * z);
+            targetCtx.save();
+            targetCtx.globalAlpha = effectiveAlpha;
+            targetCtx.font = `${ann.bold === false ? 500 : 700} ${fs}px "Inter", sans-serif`;
+            targetCtx.textAlign = ann.align || 'center';
+            targetCtx.textBaseline = 'middle';
+            if (ann.bg) {
+              const tw = targetCtx.measureText(ann.text || '').width + 12 * z;
+              const th = fs + 8 * z;
+              const bx = ann.align === 'left' ? tx - 4 * z : ann.align === 'right' ? tx - tw + 4 * z : tx - tw * 0.5;
+              roundRectPath(targetCtx, bx, ty - th * 0.5, tw, th, 5 * z);
+              targetCtx.fillStyle = ann.bg;
+              targetCtx.fill();
+            }
+            targetCtx.fillStyle = ann.color || THEME.ink;
+            targetCtx.fillText(ann.text || '', tx, ty);
+            targetCtx.restore();
+            break;
+          }
         }
-        c.restore();
       }
 
       // Direct live vector chart renderer (no offscreen cache, viewport-culled, device-pixel-snapped fillRect)
       function drawChartCard(chart) {
+        if (!chart || !Array.isArray(chart.candles) || chart.candles.length === 0) return;
+        const pal = getChartPalette(chart);
+        const decimals = typeof chart.priceDecimals === 'number' ? chart.priceDecimals : 1;
+        const fmtP = (val) => DECK_UTILS.formatPrice(val, decimals);
         const z = state.zoom;
         const sx = w2sX(chart.x);
         const sy = w2sY(chart.y);
@@ -3321,10 +3809,10 @@
         const dpr = state.dpr;
         const onePx = 1 / dpr;
 
-        const bf = Math.min(chart.endBar, Math.max(0, state.barFloat[chart.index]));
+        const bf = Math.min(chart.endBar, Math.max(0, state.barFloat[chart.index] !== undefined ? state.barFloat[chart.index] : chart.endBar));
         const maxBarIdx = Math.floor(bf);
         const frac = bf - maxBarIdx;
-        const curCandleBase = MASTER_CANDLES[maxBarIdx];
+        const curCandleBase = chart.candles[Math.min(maxBarIdx, chart.candles.length - 1)];
         const liveClose = frac > 0.001 && maxBarIdx < chart.endBar
           ? curCandleBase.open + (curCandleBase.close - curCandleBase.open) * frac
           : curCandleBase.close;
@@ -3335,18 +3823,18 @@
         const minVisBar = Math.max(0, Math.floor((minVisWorldX - plot.x) / plot.slotW) - 2);
         const maxVisBar = Math.min(maxBarIdx, Math.ceil((maxVisWorldX - plot.x) / plot.slotW) + 2);
 
-        const aAlpha = state.annotAlpha[chart.index];
+        const aAlpha = state.annotAlpha[chart.index] || [];
 
         targetCtx.save();
         // Flat crisp outer card rim (zero shadowBlur)
         roundRectPath(targetCtx, sx + 2 * z, sy + 3 * z, sw, sh, 16 * z);
-        targetCtx.fillStyle = THEME.cardRim;
+        targetCtx.fillStyle = pal.cardRim;
         targetCtx.fill();
 
         roundRectPath(targetCtx, sx, sy, sw, sh, 16 * z);
-        targetCtx.fillStyle = THEME.cardBg;
+        targetCtx.fillStyle = pal.cardBg;
         targetCtx.fill();
-        targetCtx.strokeStyle = THEME.cardBorder;
+        targetCtx.strokeStyle = pal.cardBorder;
         targetCtx.lineWidth = Math.max(onePx, 1.2 * z);
         targetCtx.stroke();
 
@@ -3364,21 +3852,22 @@
         targetCtx.textAlign = 'left';
         targetCtx.textBaseline = 'top';
         targetCtx.font = `700 ${Math.max(5, 9.8 * z)}px "JetBrains Mono", monospace`;
-        targetCtx.fillStyle = THEME.pillTP;
-        targetCtx.fillText(chart.eyebrow, sx + 18 * z, sy + 11 * z);
+        targetCtx.fillStyle = pal.pillTP;
+        targetCtx.fillText(chart.eyebrow || '', sx + 18 * z, sy + 11 * z);
 
         targetCtx.font = `700 ${Math.max(6, 15.5 * z)}px "Plus Jakarta Sans", "Inter", sans-serif`;
         targetCtx.fillStyle = THEME.ink;
-        targetCtx.fillText(chart.title, sx + 18 * z, sy + 26 * z);
+        targetCtx.fillText(chart.title || '', sx + 18 * z, sy + 26 * z);
 
+        const cdText = chart.countdown ? ` · ${chart.countdown}` : '';
         const rText = maxBarIdx === chart.endBar
-          ? `${formatPrice(curCandleBase.close)} · ${chart.countdown}`
-          : `${formatPrice(liveClose)} · REPLAY #${maxBarIdx + 1}`;
+          ? `${fmtP(curCandleBase.close)}${cdText}`
+          : `${fmtP(liveClose)} · REPLAY #${maxBarIdx + 1}`;
         targetCtx.font = `700 ${Math.max(5, 10.5 * z)}px "JetBrains Mono", monospace`;
         const rbw = targetCtx.measureText(rText).width + 20 * z;
         const rbh = 24 * z;
         roundRectPath(targetCtx, sx + sw - rbw - 16 * z, sy + 16 * z, rbw, rbh, 7 * z);
-        targetCtx.fillStyle = maxBarIdx === chart.endBar ? THEME.ink : THEME.pillTP;
+        targetCtx.fillStyle = maxBarIdx === chart.endBar ? THEME.ink : pal.pillTP;
         targetCtx.fill();
         targetCtx.fillStyle = '#FAF5E8';
         targetCtx.textAlign = 'center';
@@ -3392,7 +3881,7 @@
         targetCtx.clip();
 
         // Subtle horizontal chart gridlines
-        targetCtx.strokeStyle = THEME.chartGrid;
+        targetCtx.strokeStyle = pal.chartGrid;
         targetCtx.lineWidth = 1;
         targetCtx.beginPath();
         chart.yTicks.forEach((p) => {
@@ -3402,81 +3891,62 @@
         });
         targetCtx.stroke();
 
-        // 7. Long R:R Position Box
-        const rrAlpha = aAlpha[6];
-        if (rrAlpha > 0.01) {
-          const rx1 = pxSnap(b2sx(SETUP.entryBar));
-          const rx2 = pxSnap(yAxisX);
-          const yTP = pxSnap(p2sy(SETUP.tp));
-          const yEN = pxSnap(p2sy(SETUP.entry));
-          const ySL = pxSnap(p2sy(SETUP.sl));
-
-          targetCtx.save();
-          targetCtx.globalAlpha = rrAlpha;
-
-          targetCtx.fillStyle = THEME.tpZone;
-          targetCtx.fillRect(rx1, yTP, rx2 - rx1, yEN - yTP);
-
-          if (liveClose > SETUP.entry && maxBarIdx >= SETUP.entryBar) {
-            const yLive = pxSnap(p2sy(Math.min(SETUP.tp, liveClose)));
-            targetCtx.fillStyle = THEME.tpReached;
-            targetCtx.fillRect(rx1, yLive, rx2 - rx1, yEN - yLive);
-
-            targetCtx.strokeStyle = 'rgba(72, 86, 102, 0.50)';
-            targetCtx.lineWidth = Math.max(1, 1.3 * z);
-            targetCtx.setLineDash([6 * z, 6 * z]);
-            targetCtx.beginPath();
-            targetCtx.moveTo(rx1, yEN);
-            targetCtx.lineTo(b2sx(Math.min(maxBarIdx, chart.endBar)), p2sy(liveClose));
-            targetCtx.stroke();
-            targetCtx.setLineDash([]);
-          }
-
-          targetCtx.fillStyle = THEME.slZone;
-          targetCtx.fillRect(rx1, yEN, rx2 - rx1, ySL - yEN);
-
-          targetCtx.strokeStyle = 'rgba(63, 93, 122, 0.5)';
-          targetCtx.lineWidth = 1;
-          targetCtx.beginPath();
-          targetCtx.moveTo(rx1, snap(yTP));
-          targetCtx.lineTo(rx2, snap(yTP));
-          targetCtx.stroke();
-
-          targetCtx.strokeStyle = 'rgba(141, 62, 66, 0.4)';
-          targetCtx.beginPath();
-          targetCtx.moveTo(rx1, snap(ySL));
-          targetCtx.lineTo(rx2, snap(ySL));
-          targetCtx.stroke();
-
-          targetCtx.restore();
-        }
-
-        // Volume Histogram (viewport-culled, device-pixel-snapped fillRect)
-        const volMaxPx = psh * chart.volHeightRatio;
+        const volMaxPx = psh * (chart.volHeightRatio || 0.22);
         const slotScreenW = plot.slotW * z;
         const volBarW = pxSize(Math.max(1.2, slotScreenW * 0.58));
         const baseY = pxSnap(xAxisY);
 
-        for (let i = minVisBar; i <= maxVisBar; i++) {
-          const c = MASTER_CANDLES[i];
-          const growth = i === maxBarIdx && frac > 0.001 && maxBarIdx < chart.endBar ? frac : 1;
-          const vh = pxSize(Math.max(1.5, c.vol * volMaxPx * growth));
-          const bx = pxSnap(b2sx(i) - volBarW * 0.5);
-          targetCtx.fillStyle = c.bull ? THEME.volBull : THEME.volBear;
-          targetCtx.fillRect(bx, baseY - vh, volBarW, vh);
+        const ctxInfo = { b2sx, p2sy, yAxisX, baseY, maxBarIdx, minVisBar, maxVisBar, liveClose, volMaxPx, volBarW };
+        const BG_TYPES = { position: 1, zone: 1, volHighlight: 1 };
+
+        // Background annotations (position R:R boxes, supply/demand zones)
+        chart.annotations.forEach((ann, k) => {
+          if (BG_TYPES[ann.type] && ann.type !== 'volHighlight') {
+            drawUniversalAnnotation(targetCtx, ann, chart, plot, pal, aAlpha[k] || 0, z, ctxInfo);
+          }
+        });
+
+        // Volume Histogram (viewport-culled, device-pixel-snapped fillRect)
+        if (chart.showVolume !== false) {
+          for (let i = minVisBar; i <= maxVisBar; i++) {
+            const c = chart.candles[i];
+            const growth = i === maxBarIdx && frac > 0.001 && maxBarIdx < chart.endBar ? frac : 1;
+            const vh = pxSize(Math.max(1.5, c.vol * volMaxPx * growth));
+            const bx = pxSnap(b2sx(i) - volBarW * 0.5);
+            targetCtx.fillStyle = c.bull ? pal.volBull : pal.volBear;
+            targetCtx.fillRect(bx, baseY - vh, volBarW, vh);
+          }
         }
 
-        // Highlight cap on Climax Vol bar (bar 21)
-        if (aAlpha[1] > 0.05 && maxBarIdx >= 21 && minVisBar <= 21 && maxVisBar >= 21) {
-          const cx = b2sx(21);
-          const c21 = MASTER_CANDLES[21];
-          const vh = c21.vol * volMaxPx;
-          const capW = pxSize(volBarW * 1.8);
-          targetCtx.save();
-          targetCtx.globalAlpha = aAlpha[1] * 0.35;
-          targetCtx.fillStyle = '#823136';
-          targetCtx.fillRect(pxSnap(cx - capW * 0.5), pxSnap(baseY - vh - 4 * z), capW, pxSize(2.5 * z));
-          targetCtx.restore();
+        // Volume highlights (above volume histogram, below candles)
+        chart.annotations.forEach((ann, k) => {
+          if (ann.type === 'volHighlight') {
+            drawUniversalAnnotation(targetCtx, ann, chart, plot, pal, aAlpha[k] || 0, z, ctxInfo);
+          }
+        });
+
+        // Optional indicator series (EMA/SMA/VWAP clipped to maxBarIdx during replay)
+        if (Array.isArray(chart.series) && chart.series.length > 0) {
+          chart.series.forEach((ser) => {
+            const pts = Array.isArray(ser.points) ? ser.points : [];
+            if (pts.length < 2) return;
+            targetCtx.save();
+            targetCtx.strokeStyle = ser.color || '#2B4E70';
+            targetCtx.lineWidth = Math.max(1, (ser.width || 1.6) * z);
+            if (ser.dashed) targetCtx.setLineDash([5 * z, 4 * z]);
+            targetCtx.beginPath();
+            let started = false;
+            for (let i = 0; i < pts.length; i++) {
+              if (pts[i].bar > bf) break;
+              const px = b2sx(pts[i].bar);
+              const py = p2sy(pts[i].price);
+              if (!started) { targetCtx.moveTo(px, py); started = true; }
+              else targetCtx.lineTo(px, py);
+            }
+            if (started) targetCtx.stroke();
+            targetCtx.setLineDash([]);
+            targetCtx.restore();
+          });
         }
 
         // Sharp-edged Candlesticks (viewport-culled, device-pixel-snapped fillRect for wicks & bodies)
@@ -3487,7 +3957,7 @@
         const borderW = pxSize(Math.max(1, Math.min(1.75, 1.05 * Math.sqrt(z))));
 
         for (let i = minVisBar; i <= maxVisBar; i++) {
-          const c = MASTER_CANDLES[i];
+          const c = chart.candles[i];
           const isPartial = i === maxBarIdx && frac > 0.001 && maxBarIdx < chart.endBar;
           const o = c.open;
           const cl = isPartial ? o + (c.close - o) * frac : c.close;
@@ -3504,20 +3974,25 @@
           const bodyH = Math.max(onePx, Math.abs(yC - yO));
 
           // Crisp wick via device-pixel-snapped fillRect
-          targetCtx.fillStyle = THEME.ink;
+          targetCtx.fillStyle = isBull ? pal.bullWick : pal.bearWick;
           targetCtx.fillRect(pxSnap(cx - halfWick), yH, wickW, Math.max(onePx, yL - yH));
 
           // Crisp candle body via device-pixel-snapped fillRect
           const bx = pxSnap(cx - halfBody);
           if (isBull) {
-            targetCtx.fillStyle = THEME.ink;
-            targetCtx.fillRect(bx, bodyTop, bodyW, bodyH);
-            if (bodyW > borderW * 2 && bodyH > borderW * 2) {
-              targetCtx.fillStyle = THEME.bullBody;
-              targetCtx.fillRect(bx + borderW, bodyTop + borderW, bodyW - borderW * 2, bodyH - borderW * 2);
+            if (pal.bullBorder && pal.bullBorder !== pal.bullBody) {
+              targetCtx.fillStyle = pal.bullBorder;
+              targetCtx.fillRect(bx, bodyTop, bodyW, bodyH);
+              if (bodyW > borderW * 2 && bodyH > borderW * 2) {
+                targetCtx.fillStyle = pal.bullBody;
+                targetCtx.fillRect(bx + borderW, bodyTop + borderW, bodyW - borderW * 2, bodyH - borderW * 2);
+              }
+            } else {
+              targetCtx.fillStyle = pal.bullBody;
+              targetCtx.fillRect(bx, bodyTop, bodyW, bodyH);
             }
           } else {
-            targetCtx.fillStyle = THEME.bearBody;
+            targetCtx.fillStyle = pal.bearBody;
             targetCtx.fillRect(bx, bodyTop, bodyW, bodyH);
           }
         }
@@ -3535,90 +4010,17 @@
         targetCtx.setLineDash([]);
         targetCtx.restore();
 
-        // === ANNOTATIONS ===
-        if (aAlpha[0] > 0.01) {
-          drawStructureSeg(targetCtx, b2sx(1.0), p2sy(48940), b2sx(11), p2sy(48200), aAlpha[0], z, false);
-          drawStructureSeg(targetCtx, b2sx(11), p2sy(48200), b2sx(17), p2sy(48465), aAlpha[0], z, false);
-          const b = chart.badges.vai1;
-          const px = b2sx(b.bar);
-          const py = p2sy(b.price);
-          drawCalloutBadge(targetCtx, px, py, px + b.dx * z, py + b.dy * z, b.text, aAlpha[0], z);
-        }
-
-        if (aAlpha[1] > 0.01) {
-          drawStructureSeg(targetCtx, b2sx(17), p2sy(48465), b2sx(25), p2sy(47615), aAlpha[1], z, false);
-          drawStructureSeg(targetCtx, b2sx(25), p2sy(47615), b2sx(31), p2sy(48405), aAlpha[1], z, false);
-          const b = chart.badges.dau;
-          const px = b2sx(b.bar);
-          const py = p2sy(b.price);
-          drawCalloutBadge(targetCtx, px, py, px + b.dx * z, py + b.dy * z, b.text, aAlpha[1], z);
-        }
-
-        if (aAlpha[2] > 0.01) {
-          drawStructureSeg(targetCtx, b2sx(31), p2sy(48405), b2sx(41), p2sy(48015), aAlpha[2], z, false);
-          const b = chart.badges.vai2;
-          const px = b2sx(b.bar);
-          const py = p2sy(b.price);
-          drawCalloutBadge(targetCtx, px, py, px + b.dx * z, py + b.dy * z, b.text, aAlpha[2], z);
-        }
-
-        if (aAlpha[3] > 0.01) {
-          const nl = chart.neckline;
-          const x1 = b2sx(nl.b1);
-          const y1 = p2sy(nl.p1);
-          const x2 = b2sx(nl.b2);
-          const y2 = p2sy(nl.p2);
-          targetCtx.save();
-          targetCtx.globalAlpha = aAlpha[3];
-          targetCtx.strokeStyle = THEME.neckline;
-          targetCtx.lineWidth = Math.max(1.5, 2.3 * z);
-          targetCtx.lineCap = 'round';
-          targetCtx.beginPath();
-          targetCtx.moveTo(x1, y1);
-          targetCtx.lineTo(x2, y2);
-          targetCtx.stroke();
-
-          const t = (nl.labelBar - nl.b1) / (nl.b2 - nl.b1);
-          const tx = x1 + (x2 - x1) * t;
-          const ty = y1 + (y2 - y1) * t;
-          const angle = Math.atan2(y2 - y1, x2 - x1);
-          targetCtx.translate(tx, ty);
-          targetCtx.rotate(angle);
-          targetCtx.font = `800 ${Math.max(6, 13.5 * z)}px "Inter", sans-serif`;
-          targetCtx.fillStyle = THEME.neckline;
-          targetCtx.textAlign = 'center';
-          targetCtx.textBaseline = 'bottom';
-          targetCtx.fillText('Neckline', 0, -5 * z);
-          targetCtx.restore();
-        }
-
-        if (aAlpha[4] > 0.01) {
-          drawStructureSeg(targetCtx, b2sx(41), p2sy(48015), b2sx(48), p2sy(48985), aAlpha[4], z, true);
-        }
-
-        if (aAlpha[5] > 0.01) {
-          const rl = chart.retLine;
-          targetCtx.save();
-          targetCtx.globalAlpha = aAlpha[5];
-          targetCtx.strokeStyle = THEME.entryLine;
-          targetCtx.lineWidth = Math.max(1.4, 2.1 * z);
-          targetCtx.beginPath();
-          const ry = snap(p2sy(rl.p));
-          targetCtx.moveTo(b2sx(rl.b1), ry);
-          targetCtx.lineTo(b2sx(rl.b2), ry);
-          targetCtx.stroke();
-          targetCtx.restore();
-
-          const b = chart.badges.sfp;
-          const px = b2sx(b.bar);
-          const py = p2sy(b.price);
-          drawCalloutBadge(targetCtx, px, py, px + b.dx * z, py + b.dy * z, b.text, aAlpha[5], z);
-        }
+        // Foreground annotations (structure, trendline, hline, arrow, circle, callout, text)
+        chart.annotations.forEach((ann, k) => {
+          if (!BG_TYPES[ann.type]) {
+            drawUniversalAnnotation(targetCtx, ann, chart, plot, pal, aAlpha[k] || 0, z, ctxInfo);
+          }
+        });
 
         targetCtx.restore(); // end plot clip
 
         // === AXES ===
-        targetCtx.strokeStyle = THEME.axisLine;
+        targetCtx.strokeStyle = pal.axisLine;
         targetCtx.lineWidth = 1;
         targetCtx.beginPath();
         targetCtx.moveTo(snap(yAxisX), psy);
@@ -3627,37 +4029,45 @@
         targetCtx.lineTo(sx + sw, snap(xAxisY));
         targetCtx.stroke();
 
+        const visibleAxisPills = chart.axisPills.filter((ap) => {
+          if (typeof ap.triggerBar !== 'number') return true;
+          return bf >= ap.triggerBar;
+        });
+
         // Y-axis tick labels
         targetCtx.font = `600 ${Math.max(5, 11.2 * z)}px "JetBrains Mono", monospace`;
-        targetCtx.fillStyle = THEME.axisText;
+        targetCtx.fillStyle = pal.axisText;
         targetCtx.textAlign = 'left';
         targetCtx.textBaseline = 'middle';
         chart.yTicks.forEach((p) => {
           const gy = p2sy(p);
           if (gy > psy + 14 * z && gy < xAxisY - 12 * z) {
-            if (Math.abs(gy - p2sy(SETUP.tp)) < 16 * z) return;
-            if (Math.abs(gy - p2sy(SETUP.entry)) < 16 * z) return;
-            if (Math.abs(gy - p2sy(SETUP.sl)) < 16 * z) return;
+            for (let i = 0; i < visibleAxisPills.length; i++) {
+              if (Math.abs(gy - p2sy(visibleAxisPills[i].price)) < 16 * z) return;
+            }
             if (Math.abs(gy - p2sy(liveClose)) < 22 * z) return;
-            targetCtx.fillText(formatPrice(p), yAxisX + 10 * z, gy);
+            targetCtx.fillText(fmtP(p), yAxisX + 10 * z, gy);
           }
         });
 
         const pillX = yAxisX + 5 * z;
         const pillW = Math.max(46 * z, (chart.plotPad.right - 10) * z);
         const pillH = 22 * z;
-        drawAxisPill(targetCtx, pillX, p2sy(SETUP.tp), pillW, pillH, THEME.pillTP, '#FAF5E8', formatPrice(SETUP.tp), null, z);
-        drawAxisPill(targetCtx, pillX, p2sy(SETUP.entry), pillW, pillH, THEME.pillEntry, '#FAF5E8', formatPrice(SETUP.entry), null, z);
-        drawAxisPill(targetCtx, pillX, p2sy(SETUP.sl), pillW, pillH, THEME.pillSL, '#FAF5E8', formatPrice(SETUP.sl), null, z);
+        visibleAxisPills.forEach((ap) => {
+          drawAxisPill(targetCtx, pillX, p2sy(ap.price), pillW, pillH, ap.bg || pal.pillTP, ap.fg || '#FAF5E8', ap.text || fmtP(ap.price), null, z);
+        });
 
-        const liveCD = maxBarIdx === chart.endBar ? chart.countdown : 'REPLAY';
-        drawAxisPill(targetCtx, pillX, p2sy(liveClose), pillW, 30 * z, THEME.pillPrice, '#FAF5E8', formatPrice(liveClose), liveCD, z);
+        const liveCD = maxBarIdx === chart.endBar ? (chart.countdown || null) : 'REPLAY';
+        drawAxisPill(targetCtx, pillX, p2sy(liveClose), pillW, liveCD ? 30 * z : 22 * z, pal.pillPrice, '#FAF5E8', fmtP(liveClose), liveCD, z);
 
-        const volPillY = chart.index === 0 ? xAxisY - 30 * z : xAxisY - 14 * z;
-        const volText = maxBarIdx === chart.endBar
-          ? chart.volPillText
-          : `${Math.round(curCandleBase.vol * 1850)}`;
-        drawAxisPill(targetCtx, pillX, volPillY, pillW, 21 * z, chart.volPillColor, '#FAF5E8', volText, null, z);
+        if (chart.showVolume !== false && (chart.volPillText || chart.volScaleMultiplier)) {
+          const volPillY = chart.index === 0 ? xAxisY - 30 * z : xAxisY - 14 * z;
+          const volMult = chart.volScaleMultiplier || 1850;
+          const volText = maxBarIdx === chart.endBar && chart.volPillText
+            ? chart.volPillText
+            : `${Math.round(curCandleBase.vol * volMult)}`;
+          drawAxisPill(targetCtx, pillX, volPillY, pillW, 21 * z, chart.volPillColor || pal.volBear, '#FAF5E8', volText, null, z);
+        }
 
         targetCtx.textAlign = 'center';
         targetCtx.textBaseline = 'middle';
@@ -3822,6 +4232,8 @@
         menuFromTemplate: document.getElementById('menu-from-template'),
         menuTemplateSub: document.getElementById('menu-template-sub'),
         menuRestoreDemo: document.getElementById('menu-restore-demo'),
+        vectorDecksSection: document.getElementById('vector-decks-section'),
+        vectorDecksList: document.getElementById('vector-decks-list'),
         savedLessonsSection: document.getElementById('saved-lessons-section'),
         savedLessonsList: document.getElementById('saved-lessons-list'),
         btnSaveTemplate: document.getElementById('btn-save-template'),
@@ -4172,9 +4584,14 @@
           title: currentLesson.title,
           createdAt: currentLesson.createdAt,
           savedAt: new Date().toISOString(),
+          deckId: activeDeck ? activeDeck.id : null,
           showDemoCharts: state.showDemoCharts,
           camera: { x: state.camX, y: state.camY, zoom: state.zoom },
-          settings: { camSpeed: state.settings.camSpeed, allowFarDip: state.settings.allowFarDip },
+          settings: {
+            camSpeed: state.settings.camSpeed,
+            tourDwell: state.settings.tourDwell,
+            allowFarDip: state.settings.allowFarDip,
+          },
           items: itemsToSave ?? board.items,
         };
       }
@@ -4207,7 +4624,7 @@
       function updateDocumentTitleForLesson() {
         document.title = currentLesson.title
           ? `${currentLesson.title} — KeyVolume`
-          : 'KeyVolume · BTCUSDT 15m — Inverse H&S + Retest SFP';
+          : (activeDeck && activeDeck.title ? `${activeDeck.title} — KeyVolume` : 'KeyVolume · Vector Storyboard');
       }
 
       async function ensureCurrentLessonSavedBeforeSwitch() {
@@ -4292,6 +4709,13 @@
 
       function applyLoadedLesson(saved) {
         board.items = saved.items;
+        const requestedDeckParam = (() => {
+          try { return new URLSearchParams(window.location.search).get('deck'); } catch (_) { return null; }
+        })();
+        const targetDeckId = requestedDeckParam || saved.deckId;
+        if (targetDeckId && (!activeDeck || activeDeck.id !== targetDeckId)) {
+          loadVectorDeck(targetDeckId, { updateUrl: false, preserveCamera: true });
+        }
         if (typeof saved.showDemoCharts === 'boolean') state.showDemoCharts = saved.showDemoCharts;
         if (saved.id) {
           currentLesson.id = saved.id;
@@ -4302,6 +4726,10 @@
           if (typeof saved.settings.camSpeed === 'number') {
             state.settings.camSpeed = saved.settings.camSpeed;
             ui.settingCamSpeed.value = String(saved.settings.camSpeed);
+          }
+          if (typeof saved.settings.tourDwell === 'number') {
+            state.settings.tourDwell = Math.max(0.6, Math.min(4.0, saved.settings.tourDwell));
+            if (ui.settingTourDwell) ui.settingTourDwell.value = String(state.settings.tourDwell);
           }
           if (typeof saved.settings.allowFarDip === 'boolean') {
             state.settings.allowFarDip = saved.settings.allowFarDip;
@@ -4334,6 +4762,7 @@
         updateContextBar();
         updateHUD();
         refreshTemplateMenuState();
+        renderVectorDecksPopover();
         renderSavedLessonsPopover();
         requestRender();
       }
@@ -4378,7 +4807,9 @@
 
       function updateLessonHeader() {
         if (fUI.kickerMode) {
-          fUI.kickerMode.textContent = state.showDemoCharts ? 'BTCUSDT 15M' : 'BÀI GIẢNG TỰ DO';
+          fUI.kickerMode.textContent = state.showDemoCharts
+            ? ((activeDeck && activeDeck.kicker) || 'VECTOR DECK')
+            : 'BÀI GIẢNG TỰ DO';
         }
       }
 
@@ -4388,6 +4819,7 @@
         fUI.newLessonPopover.classList.toggle('open', next);
         if (next) {
           refreshTemplateMenuState();
+          renderVectorDecksPopover();
           renderSavedLessonsPopover();
         }
       }
@@ -6551,21 +6983,64 @@
           keepGoing = true; // draw one final grid-snapped settled frame
         }
 
-        // 2. Replay playback
+        // 2. Scheduled progressive replay trigger (Zoom -> wait -> Replay)
+        if (state.pendingReplay) {
+          if (now >= state.pendingReplay.startAt) {
+            const pr = state.pendingReplay;
+            state.pendingReplay = null;
+            state.barFloat[pr.chartIdx] = pr.fromBar;
+            state.barTarget[pr.chartIdx] = pr.toBar;
+            state.activeReplaySpeedMul = pr.speedMultiplier || 1.0;
+            state.seqQueue = [pr.chartIdx];
+            state.playing = true;
+            if (state.autoTour.active) state.autoTour.phase = 'replaying';
+          }
+          keepGoing = true;
+        }
+
+        // 2B. Replay playback (dynamic per-chart target)
         if (state.playing && state.seqQueue.length > 0) {
           const activeIdx = state.seqQueue[0];
-          const targetEnd = CHARTS[activeIdx].endBar;
-          const barsPerSec = 8.5 * SPEEDS[state.speedIdx];
-          state.barFloat[activeIdx] = Math.min(targetEnd, state.barFloat[activeIdx] + barsPerSec * dt);
-          syncAnnotationTargetsFromBars();
-
-          if (state.barFloat[activeIdx] >= targetEnd) {
+          const ch = CHARTS[activeIdx];
+          if (!ch) {
             state.seqQueue.shift();
-            if (state.seqQueue.length === 0) {
-              state.playing = false;
-            }
+            if (state.seqQueue.length === 0) state.playing = false;
           } else {
-            keepGoing = true;
+            const targetEnd = Math.min(ch.endBar, state.barTarget[activeIdx] !== undefined ? state.barTarget[activeIdx] : ch.endBar);
+            const barsPerSec = 8.5 * SPEEDS[state.speedIdx] * (state.activeReplaySpeedMul || 1.0);
+            state.barFloat[activeIdx] = Math.min(targetEnd, state.barFloat[activeIdx] + barsPerSec * dt);
+            syncAnnotationTargetsFromBars();
+
+            if (state.barFloat[activeIdx] >= targetEnd) {
+              state.seqQueue.shift();
+              if (state.seqQueue.length === 0) {
+                state.playing = false;
+              }
+            } else {
+              keepGoing = true;
+            }
+          }
+        }
+
+        // 2C. Auto-Tour sequencing across grouped stops
+        if (state.autoTour.active) {
+          keepGoing = true;
+          if (!state.flight && !state.pendingReplay && !state.playing) {
+            if (state.autoTour.phase !== 'dwelling') {
+              state.autoTour.phase = 'dwelling';
+              state.autoTour.waitUntil = now + state.settings.tourDwell * 1000;
+            } else if (now >= state.autoTour.waitUntil) {
+              if (state.stopIdx < STOPS.length - 1) {
+                flyToStop(state.stopIdx + 1, { fromAutoTour: true, direction: 'forward' });
+              } else {
+                state.autoTour.active = false;
+                state.autoTour.phase = 'idle';
+                updateHUD();
+                if (typeof showToast === 'function') {
+                  showToast('Đã chạy xong toàn bộ bài phân tích');
+                }
+              }
+            }
           }
         }
 
@@ -6573,7 +7048,8 @@
         let anyFade = false;
         const fadeFactor = 1 - Math.exp(-10 * dt);
         for (let c = 0; c < CHARTS.length; c++) {
-          for (let k = 0; k < ANNOTATION_TOTAL; k++) {
+          const anns = CHARTS[c].annotations;
+          for (let k = 0; k < anns.length; k++) {
             const cur = state.annotAlpha[c][k];
             const tgt = state.annotTarget[c][k];
             if (Math.abs(tgt - cur) > 0.006) {
@@ -6590,11 +7066,12 @@
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
         drawPaperBackground();
         drawInfiniteGrid();
-        if (state.showDemoCharts) {
+        if (state.showDemoCharts && CHARTS.length > 0) {
           drawEditorialHeader();
           drawFlowConnector();
-          drawChartCard(CHARTS[0]);
-          drawChartCard(CHARTS[1]);
+          for (let i = 0; i < CHARTS.length; i++) {
+            drawChartCard(CHARTS[i]);
+          }
           drawBottomNotes();
         }
         drawBoardItems();
@@ -6715,25 +7192,19 @@
         // Camera & Presentation shortcuts
         if (e.code === 'ArrowRight') {
           e.preventDefault();
-          flyToStop(state.stopIdx + 1);
+          flyToStop(state.stopIdx + 1, { direction: 'forward' });
         } else if (e.code === 'ArrowLeft') {
           e.preventDefault();
-          flyToStop(state.stopIdx - 1);
-        } else if (e.code === 'Digit1') {
+          flyToStop(state.stopIdx - 1, { direction: 'back' });
+        } else if (/^Digit[1-9]$/.test(e.code)) {
+          const idx = Number(e.code.slice(5)) - 1;
+          if (idx >= 0 && idx < STOPS.length) {
+            e.preventDefault();
+            flyToStop(idx);
+          }
+        } else if (e.code === 'KeyP') {
           e.preventDefault();
-          flyToStop(1); // Biểu đồ 1
-        } else if (e.code === 'Digit2') {
-          e.preventDefault();
-          flyToStop(4); // Biểu đồ 2
-        } else if (e.code === 'Digit3') {
-          e.preventDefault();
-          flyToStop(2); // Vai–Đầu–Vai
-        } else if (e.code === 'Digit4') {
-          e.preventDefault();
-          flyToStop(3); // Retest + SFP
-        } else if (e.code === 'Digit5') {
-          e.preventDefault();
-          flyToStop(5); // Mở rộng & R:R
+          toggleAutoTour();
         } else if (e.code === 'Digit0') {
           e.preventDefault();
           stepBackView();
@@ -7491,11 +7962,12 @@
         });
       };
 
-      bindBtn(ui.btnPrev, () => flyToStop(state.stopIdx - 1));
-      bindBtn(ui.btnNext, () => flyToStop(state.stopIdx + 1));
+      bindBtn(ui.btnPrev, () => flyToStop(state.stopIdx - 1, { direction: 'back' }));
+      bindBtn(ui.btnNext, () => flyToStop(state.stopIdx + 1, { direction: 'forward' }));
       bindBtn(ui.btnModeReplay, () => setMode('replay'));
       bindBtn(ui.btnModeAnnot, () => setMode('annotations'));
       bindBtn(ui.btnSpaceAction, triggerSpaceAction);
+      if (ui.btnAutoTour) bindBtn(ui.btnAutoTour, () => toggleAutoTour());
       bindBtn(ui.btnSpeed, () => {
         state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
         updateHUD();
@@ -7513,6 +7985,13 @@
         saveToLocalStorage();
         updateHUD();
       });
+      if (ui.settingTourDwell) {
+        ui.settingTourDwell.addEventListener('input', (e) => {
+          state.settings.tourDwell = parseFloat(e.target.value) || 1.5;
+          saveToLocalStorage();
+          updateHUD();
+        });
+      }
       ui.settingDipToggle.addEventListener('change', (e) => {
         state.settings.allowFarDip = Boolean(e.target.checked);
         saveToLocalStorage();
@@ -7728,6 +8207,7 @@
       syncTargetsToCurrent();
       setActiveTool('select');
       updateHistoryButtons();
+      renderVectorDecksPopover();
       updateHUD();
       requestRender();
     })();
